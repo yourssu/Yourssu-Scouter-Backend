@@ -2,6 +2,8 @@ package com.yourssu.scouter.recruiting.applicant.business.dto
 
 import com.yourssu.scouter.recruiting.applicant.implement.Applicant
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
+import com.yourssu.scouter.recruiting.applicant.implement.MyEvaluationStatus
+import com.yourssu.scouter.recruiting.applicant.implement.StageStatuses
 import com.yourssu.scouter.masterdata.part.business.dto.PartDto
 import com.yourssu.scouter.masterdata.semester.business.dto.SemesterDto
 import java.time.Instant
@@ -22,6 +24,10 @@ data class ApplicantDto(
     val availableTimes: List<Instant>,
     val documentAverageScore: Double? = null,
     val interviewAverageScore: Double? = null,
+    val stageStatuses: StageStatuses? = null,
+    val myDocumentEvaluationStatus: MyEvaluationStatus? = null,
+    val myInterviewEvaluationStatus: MyEvaluationStatus? = null,
+    val interviewQuestionnaireReady: Boolean = false,
 ) {
 
     companion object {

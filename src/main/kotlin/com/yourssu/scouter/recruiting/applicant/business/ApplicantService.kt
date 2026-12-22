@@ -15,6 +15,10 @@ import com.yourssu.scouter.recruiting.applicant.implement.ApplicantReader
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantSort
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantWriter
+import com.yourssu.scouter.recruiting.applicant.implement.MyEvaluationStatus
+import com.yourssu.scouter.recruiting.applicant.implement.StageStatuses
+import com.yourssu.scouter.recruiting.evaluation.implement.DocumentEvaluationRepository
+import com.yourssu.scouter.recruiting.evaluation.implement.FinalEvaluationRepository
 import com.yourssu.scouter.recruiting.applicant.implement.AssignmentEvaluationValidator
 import com.yourssu.scouter.masterdata.department.implement.Department
 import com.yourssu.scouter.masterdata.department.implement.DepartmentReader
@@ -26,6 +30,9 @@ import com.yourssu.scouter.recruiting.evaluation.implement.DocumentEvaluation
 import com.yourssu.scouter.recruiting.evaluation.implement.DocumentEvaluationReader
 import com.yourssu.scouter.recruiting.evaluation.implement.FinalEvaluation
 import com.yourssu.scouter.recruiting.evaluation.implement.FinalEvaluationReader
+import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestionRepository
+import com.yourssu.scouter.recruiting.interviewQuestion.implement.QuestionCategory
+import com.yourssu.scouter.recruiting.interviewQuestion.implement.QuestionRepository
 import com.yourssu.scouter.recruiting.support.business.utils.ApplicantStateConverter
 import org.springframework.stereotype.Service
 
@@ -40,6 +47,10 @@ class ApplicantService(
     private val documentEvaluationReader: DocumentEvaluationReader,
     private val finalEvaluationReader: FinalEvaluationReader,
     private val assignmentEvaluationValidator: AssignmentEvaluationValidator,
+    private val documentEvaluationRepository: DocumentEvaluationRepository,
+    private val finalEvaluationRepository: FinalEvaluationRepository,
+    private val assignedQuestionRepository: AssignedQuestionRepository,
+    private val questionRepository: QuestionRepository,
 ) {
 
     fun create(command: CreateApplicantCommand): Long {
@@ -53,13 +64,15 @@ class ApplicantService(
         return writtenApplicant.id!!
     }
 
-    fun readById(applicantId: Long): ApplicantDto {
+    fun readById(applicantId: Long, viewerUserId: Long? = null): ApplicantDto {
         val applicant: Applicant = applicantReader.readById(applicantId)
 
-        return ApplicantDto.from(applicant).copy(
+        val dto = ApplicantDto.from(applicant).copy(
             documentAverageScore = averageSubmittedDocumentScore(documentEvaluationReader.readAllByApplicantId(applicantId)),
             interviewAverageScore = averageSubmittedInterviewScore(finalEvaluationReader.readAllByApplicantId(applicantId)),
         )
+
+        return withStatuses(listOf(applicant), listOf(dto), viewerUserId).single()
     }
 
     fun readAnswersByApplicantId(applicantId: Long): List<ApplicantAnswerDto> {
@@ -74,6 +87,7 @@ class ApplicantService(
         semesterId: Long?,
         partId: Long?,
         sort: ApplicantSort = ApplicantSort.DEFAULT,
+        viewerUserId: Long? = null,
     ): List<ApplicantDto> {
         var applicants: List<Applicant> = applicantReader.readAll()
 
@@ -109,11 +123,63 @@ class ApplicantService(
             )
         }
 
+        val statusDtos = withStatuses(orderedApplicants, dtos, viewerUserId)
+
         return when (sort) {
-            ApplicantSort.DOCUMENT_SCORE_DESC -> dtos.sortedByDescending { it.documentAverageScore ?: Double.NEGATIVE_INFINITY }
-            ApplicantSort.DOCUMENT_SCORE_ASC -> dtos.sortedBy { it.documentAverageScore ?: Double.POSITIVE_INFINITY }
-            else -> dtos
+            ApplicantSort.DOCUMENT_SCORE_DESC -> statusDtos.sortedByDescending { it.documentAverageScore ?: Double.NEGATIVE_INFINITY }
+            ApplicantSort.DOCUMENT_SCORE_ASC -> statusDtos.sortedBy { it.documentAverageScore ?: Double.POSITIVE_INFINITY }
+            else -> statusDtos
         }
+    }
+
+    /** 탭별 상태와 조회자의 평가 상태를 채운다. 평균 점수가 있으면 제출된 평가가 1건 이상 있다는 뜻이다. */
+    private fun withStatuses(
+        applicants: List<Applicant>,
+        dtos: List<ApplicantDto>,
+        viewerUserId: Long?,
+    ): List<ApplicantDto> {
+        val applicantIds = applicants.mapNotNull { it.id }
+        val myDocumentIds = viewerUserId?.let {
+            documentEvaluationRepository.findSubmittedApplicantIdsByEvaluatorUserId(it, applicantIds)
+        }
+        val myInterviewIds = viewerUserId?.let {
+            finalEvaluationRepository.findSubmittedApplicantIdsByEvaluatorUserId(it, applicantIds)
+        }
+
+        val questionnaireReadyIds = findQuestionnaireReadyIds(applicants)
+
+        return applicants.zip(dtos) { applicant, dto ->
+            dto.copy(
+                stageStatuses = StageStatuses.of(
+                    state = applicant.state,
+                    hasAssignment = applicant.part.hasAssignment,
+                    hasSubmittedDocumentEvaluation = dto.documentAverageScore != null,
+                    interviewCompleted = applicant.interviewCompletedAt != null,
+                    hasSubmittedInterviewEvaluation = dto.interviewAverageScore != null,
+                ),
+                myDocumentEvaluationStatus = myDocumentIds?.let { MyEvaluationStatus.of(dto.id in it) },
+                myInterviewEvaluationStatus = myInterviewIds?.let { MyEvaluationStatus.of(dto.id in it) },
+                interviewQuestionnaireReady = dto.id in questionnaireReadyIds,
+            )
+        }
+    }
+
+    /** 개인 질문이 저장되어 있고 지원자 파트+학기의 팀 공통(PART) 질문도 있으면 질문지가 준비된 것으로 본다. */
+    private fun findQuestionnaireReadyIds(applicants: List<Applicant>): Set<Long> {
+        val withPersonalIds = assignedQuestionRepository
+            .findApplicantIdsWithPersonalQuestion(applicants.mapNotNull { it.id })
+
+        return applicants
+            .filter { it.id in withPersonalIds }
+            .groupBy { it.part.id!! to it.applicationSemester.id!! }
+            .filterKeys { (partId, semesterId) ->
+                questionRepository.findAllByPartIdAndSemesterId(partId, semesterId)
+                    .any { it.category == QuestionCategory.PART }
+            }
+            .values
+            .flatten()
+            .mapNotNull { it.id }
+            .toSet()
     }
 
     private fun averageSubmittedDocumentScore(evaluations: List<DocumentEvaluation>): Double? {
@@ -151,7 +217,8 @@ class ApplicantService(
             applicationSemester = command.applicationSemesterId?.let { semesterReader.readById(it) }
                 ?: target.applicationSemester,
             academicSemester = command.academicSemester ?: target.academicSemester,
-            availableTimes = command.availableTimes ?: target.availableTimes
+            availableTimes = command.availableTimes ?: target.availableTimes,
+            interviewCompletedAt = target.interviewCompletedAt,
         )
 
         applicantWriter.write(updated)

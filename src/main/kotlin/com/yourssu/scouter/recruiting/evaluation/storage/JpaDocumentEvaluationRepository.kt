@@ -20,6 +20,13 @@ interface JpaDocumentEvaluationRepository : JpaRepository<DocumentEvaluationEnti
     """)
     fun sumSubmittedScoresByApplicantIds(applicantIds: Collection<Long>): List<DocumentScoreSumRow>
 
+    @Query("""
+        SELECT e.applicantId
+        FROM DocumentEvaluationEntity e
+        WHERE e.evaluatorUserId = :evaluatorUserId AND e.applicantId IN :applicantIds AND e.submittedAt IS NOT NULL
+    """)
+    fun findSubmittedApplicantIds(evaluatorUserId: Long, applicantIds: Collection<Long>): List<Long>
+
     fun deleteAllByApplicantId(applicantId: Long)
 }
 

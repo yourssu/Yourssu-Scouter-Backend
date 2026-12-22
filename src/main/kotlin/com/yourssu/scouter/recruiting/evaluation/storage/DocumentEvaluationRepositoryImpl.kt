@@ -74,6 +74,17 @@ class DocumentEvaluationRepositoryImpl(
         return jpaDocumentEvaluationItemRepository.existsBySectionIdIn(sectionIds)
     }
 
+    override fun findSubmittedApplicantIdsByEvaluatorUserId(
+        evaluatorUserId: Long,
+        applicantIds: Collection<Long>,
+    ): Set<Long> {
+        if (applicantIds.isEmpty()) {
+            return emptySet()
+        }
+
+        return jpaDocumentEvaluationRepository.findSubmittedApplicantIds(evaluatorUserId, applicantIds).toSet()
+    }
+
     override fun deleteAllByApplicantId(applicantId: Long) {
         val evaluationIds = jpaDocumentEvaluationRepository.findAllByApplicantId(applicantId).mapNotNull { it.id }
         if (evaluationIds.isEmpty()) {

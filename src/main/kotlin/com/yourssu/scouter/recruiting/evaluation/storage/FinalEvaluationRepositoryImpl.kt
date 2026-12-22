@@ -63,6 +63,17 @@ class FinalEvaluationRepositoryImpl(
             .associate { it.applicantId to it.average }
     }
 
+    override fun findSubmittedApplicantIdsByEvaluatorUserId(
+        evaluatorUserId: Long,
+        applicantIds: Collection<Long>,
+    ): Set<Long> {
+        if (applicantIds.isEmpty()) {
+            return emptySet()
+        }
+
+        return jpaFinalEvaluationRepository.findSubmittedApplicantIds(evaluatorUserId, applicantIds).toSet()
+    }
+
     override fun deleteAllByApplicantId(applicantId: Long) {
         jpaFinalEvaluationRepository.deleteAllByApplicantId(applicantId)
     }

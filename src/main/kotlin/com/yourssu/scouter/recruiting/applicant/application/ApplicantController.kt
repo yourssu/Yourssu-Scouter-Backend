@@ -100,6 +100,7 @@ class ApplicantController(
             semesterId = semesterId,
             partId = partId,
             sort = applicantSort,
+            viewerUserId = authUserInfo.userId,
         )
         val accessible = applicantPrivacyService.filterAccessibleApplicants(resolveAccessScope(authUserInfo.userId), applicantDtos)
         val responses = accessible.map(ReadApplicantResponse::from)
@@ -124,7 +125,7 @@ class ApplicantController(
         @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<ReadApplicantResponse> {
-        val applicantDto: ApplicantDto = applicantService.readById(applicantId)
+        val applicantDto: ApplicantDto = applicantService.readById(applicantId, authUserInfo.userId)
         val accessible = applicantPrivacyService.filterAccessibleApplicants(resolveAccessScope(authUserInfo.userId), listOf(applicantDto))
         if (accessible.isEmpty()) {
             throw ApplicantAccessDeniedException("해당 지원자의 정보를 조회할 권한이 없습니다.")

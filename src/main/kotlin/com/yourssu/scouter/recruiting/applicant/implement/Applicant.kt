@@ -2,6 +2,7 @@ package com.yourssu.scouter.recruiting.applicant.implement
 
 import com.yourssu.scouter.masterdata.part.implement.Part
 import com.yourssu.scouter.masterdata.semester.implement.Semester
+import com.yourssu.scouter.recruiting.support.implement.exception.InterviewCompletionNotAllowedException
 import java.time.Instant
 
 class Applicant(
@@ -18,6 +19,8 @@ class Applicant(
     val applicationSemester: Semester,
     val academicSemester: String,
     val availableTimes: List<Instant>,
+    /** 면접을 종료한 시각. null 이면 종료 전이다. 수정할 때 값이 지워지지 않도록 기본값을 두지 않는다. */
+    val interviewCompletedAt: Instant?,
 ) : Comparable<Applicant> {
 
     companion object {
@@ -25,6 +28,33 @@ class Applicant(
             "applicant.name", "applicant.email", "applicant.phoneNumber",
             "applicant.department", "applicant.studentId", "applicant.age",
             "applicant.academicSemester", "applicant.part.name",
+        )
+    }
+
+    /** 면접 단계의 지원자만 면접을 종료할 수 있다. 이미 종료했다면 최초 종료 시각을 유지한다. */
+    fun completeInterview(completedAt: Instant): Applicant {
+        val interviewStageState =
+            if (part.hasAssignment) ApplicantState.ASSIGNMENT_ACCEPTED else ApplicantState.DOCUMENT_ACCEPTED
+
+        if (state != interviewStageState) {
+            throw InterviewCompletionNotAllowedException("면접 단계의 지원자만 면접을 종료할 수 있습니다.")
+        }
+
+        return Applicant(
+            id = id,
+            name = name,
+            email = email,
+            phoneNumber = phoneNumber,
+            age = age,
+            department = department,
+            studentId = studentId,
+            part = part,
+            state = state,
+            applicationDateTime = applicationDateTime,
+            applicationSemester = applicationSemester,
+            academicSemester = academicSemester,
+            availableTimes = availableTimes,
+            interviewCompletedAt = interviewCompletedAt ?: completedAt,
         )
     }
 
