@@ -35,6 +35,8 @@ import com.yourssu.scouter.recruiting.interviewQuestion.implement.QuestionCatego
 import com.yourssu.scouter.recruiting.interviewQuestion.implement.QuestionRepository
 import com.yourssu.scouter.recruiting.support.business.utils.ApplicantStateConverter
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
 
 @Service
 class ApplicantService(
@@ -52,6 +54,12 @@ class ApplicantService(
     private val assignedQuestionRepository: AssignedQuestionRepository,
     private val questionRepository: QuestionRepository,
 ) {
+
+    @Transactional
+    fun completeInterview(applicantId: Long) {
+        val applicant = applicantReader.readById(applicantId)
+        applicantWriter.write(applicant.completeInterview(Instant.now()))
+    }
 
     fun create(command: CreateApplicantCommand): Long {
         val department: Department = departmentReader.readById(command.departmentId)

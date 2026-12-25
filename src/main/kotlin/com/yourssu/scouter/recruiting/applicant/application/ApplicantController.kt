@@ -152,6 +152,31 @@ class ApplicantController(
         return ResponseEntity.ok(answers.map(ReadApplicantAnswerResponse::from))
     }
 
+    @Operation(summary = "면접 종료", description = "지원자의 면접 진행을 완료 처리합니다. 이미 종료된 면접은 다시 호출해도 성공합니다.")
+    @ApiResponses(
+        ApiResponse(responseCode = "204", description = "종료 처리 성공"),
+        ApiResponse(responseCode = "400", description = "면접 단계의 지원자가 아님"),
+        ApiResponse(responseCode = "403", description = "해당 지원자의 정보를 수정할 권한이 없음"),
+        ApiResponse(responseCode = "404", description = "지원자를 찾을 수 없음"),
+    )
+    @PostMapping("/applicants/{applicantId}/interviews/completion")
+    fun completeInterview(
+        @AuthUser authUserInfo: AuthUserInfo,
+        @PathVariable applicantId: Long,
+    ): ResponseEntity<Unit> {
+        val applicantDto = applicantService.readById(applicantId)
+        val accessible = applicantPrivacyService.filterAccessibleApplicants(
+            resolveAccessScope(authUserInfo.userId),
+            listOf(applicantDto),
+        )
+        if (accessible.isEmpty()) {
+            throw ApplicantAccessDeniedException("해당 지원자의 정보를 수정할 권한이 없습니다.")
+        }
+
+        applicantService.completeInterview(applicantId)
+        return ResponseEntity.noContent().build()
+    }
+
     @Operation(summary = "지원자 삭제", description = "지원자 목록 조회에서 얻은 applicantId를 이용해 지원자를 삭제합니다.")
     @ApiResponse(description = "NO_CONTENT", responseCode = "204")
     @DeleteMapping("/applicants/{applicantId}")
