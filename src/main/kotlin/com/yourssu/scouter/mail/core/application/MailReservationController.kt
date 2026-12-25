@@ -40,7 +40,25 @@ class MailReservationController(
         ApiResponse(responseCode = "200", description = "예약 성공"),
         ApiResponse(
             responseCode = "400",
-            description = "잘못된 요청 (bodyFormat 오류, fileId 검증 실패 등)",
+            description =
+                "- Request-Validation-Fail: 요청 본문 형식 오류, recipients[].applicantId 누락\n" +
+                    "- Template-Validation-Fail: templateId에 해당하는 템플릿이 없음\n" +
+                    "- Mail-Rendering-Validation-Fail: 존재하지 않는 지원자, 사용자 입력 변수의 바인딩 누락, " +
+                    "자동 채움 변수에 바인딩을 보냄, TIME/DATETIME 값이 ISO 8601 UTC 문자열이 아님, " +
+                    "INTERVIEW_TIME을 쓰는 템플릿에서 면접 일정이 1건이 아닌 수신자가 있음\n" +
+                    "- Database-Constraint-Violation: 변수를 채운 메일 제목 등이 컬럼 길이(255자)를 초과",
+            content = [
+                Content(
+                    schema = Schema(implementation = com.yourssu.scouter.common.exception.ExceptionResponse::class),
+                ),
+            ],
+        ),
+        ApiResponse(
+            responseCode = "401",
+            description =
+                "- Auth-001: 유효하지 않거나 로그아웃된 토큰\n" +
+                    "- Auth-003: Authorization 헤더 없음\n" +
+                    "- Auth-004: 존재하지 않는 유저의 토큰",
             content = [
                 Content(
                     schema = Schema(implementation = com.yourssu.scouter.common.exception.ExceptionResponse::class),
