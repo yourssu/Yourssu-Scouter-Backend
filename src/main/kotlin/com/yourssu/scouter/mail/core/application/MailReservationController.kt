@@ -45,7 +45,7 @@ class MailReservationController(
                     "- Template-Validation-Fail: templateId에 해당하는 템플릿이 없음\n" +
                     "- Mail-Rendering-Validation-Fail: 존재하지 않는 지원자, 사용자 입력 변수의 바인딩 누락, " +
                     "자동 채움 변수에 바인딩을 보냄, TIME/DATETIME 값이 ISO 8601 UTC 문자열이 아님, " +
-                    "INTERVIEW_TIME을 쓰는 템플릿에서 면접 일정이 1건이 아닌 수신자가 있음\n" +
+                    "INTERVIEW_TIME이나 INTERVIEW_LOCATION을 쓰는 템플릿에서 면접 일정이 1건이 아닌 수신자가 있음\n" +
                     "- Database-Constraint-Violation: 변수를 채운 메일 제목 등이 컬럼 길이(255자)를 초과",
             content = [
                 Content(

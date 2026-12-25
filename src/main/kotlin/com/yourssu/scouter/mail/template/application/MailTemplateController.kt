@@ -40,11 +40,13 @@ class MailTemplateController(
                 "- 메일 본문에서 변수는 `{{var-{UUID}}}` 형식으로 사용합니다\n\n" +
                 "변수 타입:\n" +
                 "- 사용자 입력 변수: PERSON, DATE, TIME, DATETIME, LINK, TEXT\n" +
-                "- 자동 채움 변수: APPLICANT, PARTNAME, INTERVIEW_TIME\n\n" +
+                "- 자동 채움 변수: APPLICANT, PARTNAME, INTERVIEW_TIME, INTERVIEW_LOCATION\n\n" +
                 "DATE, TIME, DATETIME의 바인딩 값은 ISO 8601 UTC 문자열로 보내며, 서울 시간으로 표시됩니다. " +
                 "TIME, DATETIME 값이 이 형식이 아니면 예약이 400으로 거절됩니다.\n\n" +
-                "INTERVIEW_TIME은 예약 시점의 면접 시작 일시로 채워집니다. " +
-                "면접 일정이 1건이 아닌 수신자가 있으면 예약이 400으로 거절됩니다."
+                "INTERVIEW_TIME은 예약 시점의 면접 시작 일시로, INTERVIEW_LOCATION은 예약 시점의 면접 장소로 채워집니다. " +
+                "두 변수 중 하나라도 쓰는 템플릿은 면접 일정이 1건이 아닌 수신자가 있으면 예약이 400으로 거절됩니다.\n\n" +
+                "면접 장소가 동방이면 상세 장소와 관계없이 \"학생회관 244호\"로 표시됩니다. " +
+                "강의실, 비대면, 기타이면 상세 장소로 표시되고, 상세 장소가 비어 있으면 \"강의실\", \"비대면\", \"기타\"로 표시됩니다."
     )
     @ApiResponses(
         ApiResponse(responseCode = "201", description = "생성 성공"),

@@ -13,6 +13,7 @@ enum class VariableType {
     APPLICANT,
     PARTNAME,
     INTERVIEW_TIME,
+    INTERVIEW_LOCATION,
     // 필요시 여기에 새로운 자동 채움 변수 타입 추가 가능
     ;
 
@@ -34,7 +35,7 @@ enum class VariableType {
         /**
          * 자동 채움 변수 타입 목록
          */
-        val AUTO_FILL_TYPES: Set<VariableType> = setOf(APPLICANT, PARTNAME, INTERVIEW_TIME)
+        val AUTO_FILL_TYPES: Set<VariableType> = setOf(APPLICANT, PARTNAME, INTERVIEW_TIME, INTERVIEW_LOCATION)
 
         /**
          * 사용자 입력 변수 타입 목록

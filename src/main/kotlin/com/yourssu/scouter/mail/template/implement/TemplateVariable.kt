@@ -31,4 +31,10 @@ sealed class TemplateVariable {
         override val key: String,
         override val displayName: String,
     ) : TemplateVariable()
+
+    // 수신자의 면접 일정 장소로 자동으로 채워지는 변수
+    data class InterviewLocation(
+        override val key: String,
+        override val displayName: String,
+    ) : TemplateVariable()
 }

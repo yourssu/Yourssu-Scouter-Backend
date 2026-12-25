@@ -6,6 +6,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.time.Instant
 
 @Suppress("NonAsciiCharacters")
@@ -57,38 +58,39 @@ class MailTemplateTest {
 
     @Test
     fun `면접 시간 변수는 면접 시작 일시로 채워진다`() {
-        val context = context(interviewStartTimes = listOf(Instant.parse("2027-03-05T05:00:00Z")))
+        val context = context(interviews = listOf(interview))
 
         assertThat(render(interviewTime, context)).isEqualTo("2027년 03월 05일 14:00")
     }
 
     @Test
-    fun `면접 일정이 없으면 면접 시간 변수를 렌더링할 수 없다`() {
-        assertThatThrownBy { render(interviewTime, context()) }
-            .isInstanceOf(InvalidMailRenderingException::class.java)
+    fun `면접 장소 변수는 면접 장소로 채워진다`() {
+        val context = context(interviews = listOf(interview))
+
+        assertThat(render(interviewLocation, context)).isEqualTo("정보과학관 101호")
     }
 
-    @Test
-    fun `면접 일정이 2건 이상이면 면접 시간 변수를 렌더링할 수 없다`() {
-        val context = context(
-            interviewStartTimes = listOf(
-                Instant.parse("2027-03-05T05:00:00Z"),
-                Instant.parse("2027-03-06T05:00:00Z"),
-            ),
-        )
+    @ParameterizedTest
+    @ValueSource(ints = [0, 2])
+    fun `면접 일정이 1건이 아니면 면접 시간과 면접 장소 변수를 렌더링할 수 없다`(count: Int) {
+        val context = context(interviews = List(count) { interview })
 
         assertThatThrownBy { render(interviewTime, context) }
             .isInstanceOf(InvalidMailRenderingException::class.java)
+        assertThatThrownBy { render(interviewLocation, context) }
+            .isInstanceOf(InvalidMailRenderingException::class.java)
     }
 
     @Test
-    fun `면접 시간 변수가 없는 템플릿은 면접 일정이 없어도 렌더링된다`() {
+    fun `면접 시간과 면접 장소 변수가 없는 템플릿은 면접 일정이 없어도 렌더링된다`() {
         val text = TemplateVariable.UserInput(key, "내용", VariableType.TEXT, perRecipient = false)
 
         assertThat(render(text, context(sharedBindings = mapOf(key to "안내")))).isEqualTo("안내")
     }
 
     private val interviewTime = TemplateVariable.InterviewTime(key, "면접 시간")
+    private val interviewLocation = TemplateVariable.InterviewLocation(key, "면접 장소")
+    private val interview = RecipientInterview(Instant.parse("2027-03-05T05:00:00Z"), "정보과학관 101호")
 
     private fun render(variable: TemplateVariable, context: MailRenderContext): String {
         val mail = MailTemplate(
@@ -103,7 +105,7 @@ class MailTemplateTest {
     }
 
     private fun context(
-        interviewStartTimes: List<Instant> = emptyList(),
+        interviews: List<RecipientInterview> = emptyList(),
         sharedBindings: Map<String, String> = emptyMap(),
         recipientBindings: Map<String, String> = emptyMap(),
     ) = MailRenderContext(
@@ -111,7 +113,7 @@ class MailTemplateTest {
         ccEmails = emptyList(),
         bccEmails = emptyList(),
         recipientAttributes = emptyMap(),
-        interviewStartTimes = interviewStartTimes,
+        interviews = interviews,
         sharedBindings = sharedBindings,
         recipientBindings = recipientBindings,
     )

@@ -58,6 +58,10 @@ class TemplateVariableEntity(
             key = variableKey,
             displayName = displayName,
         )
+        variableType == VariableType.INTERVIEW_LOCATION -> TemplateVariable.InterviewLocation(
+            key = variableKey,
+            displayName = displayName,
+        )
         else -> throw IllegalStateException("알 수 없는 variableType: $variableType")
     }
 
@@ -94,6 +98,14 @@ class TemplateVariableEntity(
                 template = template,
                 variableKey = variable.key,
                 variableType = VariableType.INTERVIEW_TIME,
+                displayName = variable.displayName,
+                perRecipient = false,
+                attributeKey = null,
+            )
+            is TemplateVariable.InterviewLocation -> TemplateVariableEntity(
+                template = template,
+                variableKey = variable.key,
+                variableType = VariableType.INTERVIEW_LOCATION,
                 displayName = variable.displayName,
                 perRecipient = false,
                 attributeKey = null,

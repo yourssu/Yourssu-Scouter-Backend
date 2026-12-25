@@ -60,15 +60,17 @@ private object MailRenderer {
                 else -> recipientValue != null || sharedValue != null
             }
             if (isError) throw InvalidMailRenderingException()
-            if (variable is TemplateVariable.InterviewTime) validateSingleInterview(context)
+            if (variable is TemplateVariable.InterviewTime || variable is TemplateVariable.InterviewLocation) {
+                validateSingleInterview(context)
+            }
         }
     }
 
     private fun validateSingleInterview(context: MailRenderContext) {
-        val count = context.interviewStartTimes.size
+        val count = context.interviews.size
         if (count != 1) {
             throw InvalidMailRenderingException(
-                "면접 시간 변수를 사용하려면 수신자의 면접 일정이 1건이어야 합니다: ${context.recipientEmail} (현재 ${count}건)",
+                "면접 시간이나 면접 장소 변수를 사용하려면 수신자의 면접 일정이 1건이어야 합니다: ${context.recipientEmail} (현재 ${count}건)",
             )
         }
     }
@@ -89,7 +91,8 @@ private object MailRenderer {
                 }
                 is TemplateVariable.PartName -> context.recipientAttributes["applicant.part.name"]
                 is TemplateVariable.ApplicantBound -> context.recipientAttributes[variable.attributeKey]
-                is TemplateVariable.InterviewTime -> dateTimeFormat.format(context.interviewStartTimes.single())
+                is TemplateVariable.InterviewTime -> dateTimeFormat.format(context.interviews.single().startTime)
+                is TemplateVariable.InterviewLocation -> context.interviews.single().location
             } ?: error("Unresolved variable ${variable.key} for recipient ${context.recipientEmail}")
             variable.key to value
         }

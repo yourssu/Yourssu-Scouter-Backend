@@ -66,11 +66,12 @@ class MailTemplateRepositoryImplUpdateTest {
     }
 
     @Test
-    fun `시간 관련 변수를 저장하고 그대로 조회한다`() {
+    fun `시간과 면접 관련 변수를 저장하고 그대로 조회한다`() {
         val variables = listOf(
             TemplateVariable.UserInput("var-550e8400-e29b-41d4-a716-446655440011", "시간", VariableType.TIME, false),
             TemplateVariable.UserInput("var-550e8400-e29b-41d4-a716-446655440012", "일시", VariableType.DATETIME, true),
             TemplateVariable.InterviewTime("var-550e8400-e29b-41d4-a716-446655440013", "면접 시간"),
+            TemplateVariable.InterviewLocation("var-550e8400-e29b-41d4-a716-446655440014", "면접 장소"),
         )
         val saved = mailTemplateRepositoryImpl.save(
             MailTemplate(

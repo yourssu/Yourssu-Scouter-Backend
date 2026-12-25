@@ -99,7 +99,7 @@ class MailService(
                     sharedBindings = command.sharedBindings,
                     recipientBindings = recipient.bindings,
                     recipientAttributes = profile.attributes,
-                    interviewStartTimes = profile.interviewStartTimes,
+                    interviews = profile.interviews,
                 )
             }
 
