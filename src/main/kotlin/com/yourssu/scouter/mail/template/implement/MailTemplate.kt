@@ -85,7 +85,7 @@ private object MailRenderer {
             val value = when (variable) {
                 is TemplateVariable.UserInput -> {
                     val bindings = if (variable.perRecipient) context.recipientBindings else context.sharedBindings
-                    bindings[variable.key]?.let { formatUserInput(variable.type, it) }
+                    bindings[variable.key]?.let { formatUserInput(variable, it) }
                 }
                 is TemplateVariable.PartName -> context.recipientAttributes["applicant.part.name"]
                 is TemplateVariable.ApplicantBound -> context.recipientAttributes[variable.attributeKey]
@@ -104,22 +104,30 @@ private object MailRenderer {
     }
 
     private fun formatUserInput(
-        type: VariableType,
+        variable: TemplateVariable.UserInput,
         raw: String,
-    ): String {
-        val format =
-            when (type) {
-                VariableType.DATE -> dateFormat
-                VariableType.TIME -> timeFormat
-                VariableType.DATETIME -> dateTimeFormat
-                else -> return raw
-            }
-        return try {
-            format.format(Instant.parse(raw))
-        } catch (e: DateTimeParseException) {
-            raw
+    ): String =
+        when (variable.type) {
+            // 기존 호출자가 표시용 문자열을 그대로 보낼 수 있어 DATE만 원본을 허용한다
+            VariableType.DATE -> dateFormat.formatOrNull(raw) ?: raw
+            VariableType.TIME -> timeFormat.formatOrNull(raw) ?: throw invalidTimeInput(variable, raw)
+            VariableType.DATETIME -> dateTimeFormat.formatOrNull(raw) ?: throw invalidTimeInput(variable, raw)
+            else -> raw
         }
-    }
+
+    private fun DateTimeFormatter.formatOrNull(raw: String): String? =
+        try {
+            format(Instant.parse(raw))
+        } catch (e: DateTimeParseException) {
+            null
+        }
+
+    private fun invalidTimeInput(
+        variable: TemplateVariable.UserInput,
+        raw: String,
+    ) = InvalidMailRenderingException(
+        "${variable.type} 변수의 값은 ISO 8601 UTC 문자열이어야 합니다: ${variable.displayName} (입력값: $raw)",
+    )
 
     data class RenderedMail(
         val recipientEmail: String,

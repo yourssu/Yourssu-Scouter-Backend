@@ -28,6 +28,33 @@ class MailTemplateTest {
         assertThat(render(perRecipient, context(recipientBindings = bindings))).isEqualTo(expected)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "TIME, 14:00",
+        "TIME, 2027-03-05T14:00",
+        "TIME, ''",
+        "DATETIME, 2027-03-05T14:00",
+        "DATETIME, 2027-03-05",
+        "DATETIME, ''",
+    )
+    fun `시간 변수의 값이 UTC 일시 형식이 아니면 렌더링할 수 없다`(type: VariableType, value: String) {
+        val shared = TemplateVariable.UserInput(key, "일시", type, perRecipient = false)
+        val perRecipient = shared.copy(perRecipient = true)
+        val bindings = mapOf(key to value)
+
+        assertThatThrownBy { render(shared, context(sharedBindings = bindings)) }
+            .isInstanceOf(InvalidMailRenderingException::class.java)
+        assertThatThrownBy { render(perRecipient, context(recipientBindings = bindings)) }
+            .isInstanceOf(InvalidMailRenderingException::class.java)
+    }
+
+    @Test
+    fun `날짜 변수의 값이 UTC 일시 형식이 아니면 원본을 그대로 표시한다`() {
+        val date = TemplateVariable.UserInput(key, "날짜", VariableType.DATE, perRecipient = false)
+
+        assertThat(render(date, context(sharedBindings = mapOf(key to "3월 5일")))).isEqualTo("3월 5일")
+    }
+
     @Test
     fun `면접 시간 변수는 면접 시작 일시로 채워진다`() {
         val context = context(interviewStartTimes = listOf(Instant.parse("2027-03-05T05:00:00Z")))
