@@ -54,6 +54,10 @@ class TemplateVariableEntity(
             key = variableKey,
             displayName = displayName,
         )
+        variableType == VariableType.INTERVIEW_TIME -> TemplateVariable.InterviewTime(
+            key = variableKey,
+            displayName = displayName,
+        )
         else -> throw IllegalStateException("알 수 없는 variableType: $variableType")
     }
 
@@ -82,6 +86,14 @@ class TemplateVariableEntity(
                 template = template,
                 variableKey = variable.key,
                 variableType = VariableType.PARTNAME,
+                displayName = variable.displayName,
+                perRecipient = false,
+                attributeKey = null,
+            )
+            is TemplateVariable.InterviewTime -> TemplateVariableEntity(
+                template = template,
+                variableKey = variable.key,
+                variableType = VariableType.INTERVIEW_TIME,
                 displayName = variable.displayName,
                 perRecipient = false,
                 attributeKey = null,

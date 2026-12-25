@@ -177,6 +177,21 @@ class JpaScheduleRepositoryTest {
         assertThat(schedules).hasSize(1).element(0).extracting("startTime").isEqualTo(pastStartTime)
     }
 
+    @Test
+    fun `지원자 ID 목록으로 해당 지원자의 스케줄만 조회한다`() {
+        // given
+        val otherApplicant = createMinimalApplicant(savedPart)
+        jpaScheduleRepository.save(createSchedule(part = savedPart, applicant = savedApplicant))
+        jpaScheduleRepository.save(createSchedule(part = savedPart, applicant = otherApplicant))
+        flushAndClear()
+
+        // when
+        val schedules = jpaScheduleRepository.findAllWithNamesByApplicantIds(listOf(savedApplicant.id!!))
+
+        // then
+        assertThat(schedules).extracting("applicantId").containsExactly(savedApplicant.id)
+    }
+
     // ===== Helper Methods =====
 
     private fun flushAndClear() {

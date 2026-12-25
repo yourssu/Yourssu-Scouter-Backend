@@ -37,9 +37,9 @@ data class ReadMailTemplateDetailResponse(
         )
         val key: String,
         @field:Schema(
-            description = "변수 타입. PERSON, DATE, LINK, TEXT는 사용자 입력 변수. APPLICANT, PARTNAME은 자동 채움 변수",
+            description = "변수 타입. PERSON, DATE, TIME, DATETIME, LINK, TEXT는 사용자 입력 변수. APPLICANT, PARTNAME, INTERVIEW_TIME은 자동 채움 변수",
             example = "TEXT",
-            allowableValues = ["PERSON", "DATE", "LINK", "TEXT", "APPLICANT", "PARTNAME"],
+            allowableValues = ["PERSON", "DATE", "TIME", "DATETIME", "LINK", "TEXT", "APPLICANT", "PARTNAME", "INTERVIEW_TIME"],
         )
         val type: VariableType,
         @field:Schema(description = "변수 표시 이름", example = "면접 일시")
@@ -72,6 +72,13 @@ data class ReadMailTemplateDetailResponse(
                 is TemplateVariable.PartName -> DetailVariable(
                     key = variable.key,
                     type = VariableType.PARTNAME,
+                    displayName = variable.displayName,
+                    perRecipient = false,
+                    attributeKey = null,
+                )
+                is TemplateVariable.InterviewTime -> DetailVariable(
+                    key = variable.key,
+                    type = VariableType.INTERVIEW_TIME,
                     displayName = variable.displayName,
                     perRecipient = false,
                     attributeKey = null,

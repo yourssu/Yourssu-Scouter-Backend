@@ -60,27 +60,38 @@ private object MailRenderer {
                 else -> recipientValue != null || sharedValue != null
             }
             if (isError) throw InvalidMailRenderingException()
+            if (variable is TemplateVariable.InterviewTime) validateSingleInterview(context)
         }
     }
 
-    private val dateDisplayFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyy년 MM월 dd일").withZone(ZoneId.of("Asia/Seoul"))
+    private fun validateSingleInterview(context: MailRenderContext) {
+        val count = context.interviewStartTimes.size
+        if (count != 1) {
+            throw InvalidMailRenderingException(
+                "면접 시간 변수를 사용하려면 수신자의 면접 일정이 1건이어야 합니다: ${context.recipientEmail} (현재 ${count}건)",
+            )
+        }
+    }
+
+    private val dateFormat = seoulFormat("yyyy년 MM월 dd일")
+    private val timeFormat = seoulFormat("HH:mm")
+    private val dateTimeFormat = seoulFormat("yyyy년 MM월 dd일 HH:mm")
+
+    private fun seoulFormat(pattern: String): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(pattern).withZone(ZoneId.of("Asia/Seoul"))
 
     fun render(template: MailTemplate, context: MailRenderContext): RenderedMail {
         val values = template.variables.associate { variable ->
             val value = when (variable) {
-                is TemplateVariable.UserInput if variable.perRecipient -> context.recipientBindings[variable.key]
-                is TemplateVariable.UserInput -> context.sharedBindings[variable.key]
+                is TemplateVariable.UserInput -> {
+                    val bindings = if (variable.perRecipient) context.recipientBindings else context.sharedBindings
+                    bindings[variable.key]?.let { formatUserInput(variable.type, it) }
+                }
                 is TemplateVariable.PartName -> context.recipientAttributes["applicant.part.name"]
                 is TemplateVariable.ApplicantBound -> context.recipientAttributes[variable.attributeKey]
+                is TemplateVariable.InterviewTime -> dateTimeFormat.format(context.interviewStartTimes.single())
             } ?: error("Unresolved variable ${variable.key} for recipient ${context.recipientEmail}")
-            val displayValue =
-                if (variable is TemplateVariable.UserInput && variable.type == VariableType.DATE) {
-                    formatDateValue(value)
-                } else {
-                    value
-                }
-            variable.key to displayValue
+            variable.key to value
         }
         val renderedSubject = template.subject.substitute(values)
         val renderedBody = MailPlaceholderParser.substitute(template.bodyHtml, values)
@@ -92,9 +103,19 @@ private object MailRenderer {
         )
     }
 
-    private fun formatDateValue(raw: String): String {
+    private fun formatUserInput(
+        type: VariableType,
+        raw: String,
+    ): String {
+        val format =
+            when (type) {
+                VariableType.DATE -> dateFormat
+                VariableType.TIME -> timeFormat
+                VariableType.DATETIME -> dateTimeFormat
+                else -> return raw
+            }
         return try {
-            dateDisplayFormat.format(Instant.parse(raw))
+            format.format(Instant.parse(raw))
         } catch (e: DateTimeParseException) {
             raw
         }

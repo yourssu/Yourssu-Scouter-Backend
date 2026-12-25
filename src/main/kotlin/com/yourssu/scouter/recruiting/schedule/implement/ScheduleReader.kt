@@ -13,5 +13,10 @@ class ScheduleReader(
     fun readAll() : List<ReadScheduleDto> {
         return scheduleRepository.findAll()
     }
+
+    fun readAllByApplicantIds(applicantIds: List<Long>): List<ReadScheduleDto> {
+        return scheduleRepository.findAllByApplicantIds(applicantIds)
+    }
+
     fun existsById(id: Long) = scheduleRepository.existsById(id)
 }

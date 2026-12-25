@@ -24,6 +24,10 @@ class ScheduleRepositoryImpl(
         return entities.map(ScheduleWithNames::toDomain)
     }
 
+    override fun findAllByApplicantIds(applicantIds: List<Long>): List<ReadScheduleDto> {
+        return jpaScheduleRepository.findAllWithNamesByApplicantIds(applicantIds).map(ScheduleWithNames::toDomain)
+    }
+
     override fun deleteAllByPartId(partId: Long): Int {
         return jpaScheduleRepository.deleteAllByPartId(partId)
     }
