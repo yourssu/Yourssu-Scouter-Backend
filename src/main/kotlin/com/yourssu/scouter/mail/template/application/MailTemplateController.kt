@@ -24,12 +24,12 @@ class MailTemplateController(
     @Operation(
         summary = "메일 템플릿 생성",
         description = "제목과 양식을 지정해 새로운 메일 템플릿을 생성합니다.\n\n" +
-                "**변수 규칙:**\n" +
+                "변수 규칙:\n" +
                 "- 모든 변수 키는 `var-{UUID}` 형식이어야 합니다 (예: `var-550e8400-e29b-41d4-a716-446655440000`)\n" +
                 "- 메일 본문에서 변수는 `{{var-{UUID}}}` 형식으로 사용합니다\n\n" +
-                "**변수 타입:**\n" +
-                "- **사용자 입력 변수**: PERSON, DATE, TIME, DATETIME, LINK, TEXT\n" +
-                "- **자동 채움 변수**: APPLICANT, PARTNAME, INTERVIEW_TIME\n\n" +
+                "변수 타입:\n" +
+                "- 사용자 입력 변수: PERSON, DATE, TIME, DATETIME, LINK, TEXT\n" +
+                "- 자동 채움 변수: APPLICANT, PARTNAME, INTERVIEW_TIME\n\n" +
                 "DATE, TIME, DATETIME의 바인딩 값은 ISO 8601 UTC 문자열로 보내며, 서울 시간으로 표시됩니다.\n\n" +
                 "INTERVIEW_TIME은 예약 시점의 면접 시작 일시로 채워집니다. " +
                 "면접 일정이 1건이 아닌 수신자가 있으면 예약이 400으로 거절됩니다."
@@ -89,7 +89,7 @@ class MailTemplateController(
     @Operation(
         summary = "메일 템플릿 수정",
         description = "특정 메일 템플릿을 수정합니다. 전체 메일 템플릿의 내용을 보내야 합니다.\n\n" +
-                "**변수 규칙:**\n" +
+                "변수 규칙:\n" +
                 "- 모든 변수 키는 `var-{UUID}` 형식이어야 합니다 (예: `var-550e8400-e29b-41d4-a716-446655440000`)"
     )
     @PutMapping("/{templateId}")
