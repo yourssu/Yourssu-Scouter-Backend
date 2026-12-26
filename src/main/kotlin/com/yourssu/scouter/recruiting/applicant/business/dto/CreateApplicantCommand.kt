@@ -41,5 +41,6 @@ data class CreateApplicantCommand(
         applicationSemester = applicationSemester,
         academicSemester = academicSemester,
         availableTimes = availableTimes,
+        interviewCompletedAt = null,
     )
 }

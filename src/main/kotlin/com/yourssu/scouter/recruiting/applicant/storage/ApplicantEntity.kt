@@ -61,6 +61,9 @@ class ApplicantEntity(
 
     @Column(nullable = false)
     val academicSemester: String,
+
+    @Column
+    val interviewCompletedAt: Instant? = null,
 ) {
 
     companion object {
@@ -77,6 +80,7 @@ class ApplicantEntity(
             applicationDateTime = applicant.applicationDateTime,
             applicationSemester = SemesterEntity.from(applicant.applicationSemester),
             academicSemester = applicant.academicSemester,
+            interviewCompletedAt = applicant.interviewCompletedAt,
         )
     }
 
@@ -94,6 +98,7 @@ class ApplicantEntity(
         applicationSemester = applicationSemester.toDomain(),
         academicSemester = academicSemester,
         availableTimes = availableTime,
+        interviewCompletedAt = interviewCompletedAt,
     )
 
     override fun equals(other: Any?): Boolean {

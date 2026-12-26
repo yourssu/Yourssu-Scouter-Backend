@@ -23,6 +23,7 @@ class ApplicantFixtureBuilder {
     private var applicationSemester = SemesterFixtureBuilder().build()
     private var academicSemester = "2-2"
     private var availableTimes = emptyList<Instant>()
+    private var interviewCompletedAt: Instant? = null
 
     fun id(id: Long) = apply { this.id = id }
     fun name(name: String) = apply { this.name = name }
@@ -39,6 +40,8 @@ class ApplicantFixtureBuilder {
     fun applicationSemester(applicationSemester: Semester) = apply { this.applicationSemester = applicationSemester }
     fun academicSemester(academicSemester: String) = apply { this.academicSemester = academicSemester }
     fun availableTimes(availableTimes: List<Instant>) = apply { this.availableTimes = availableTimes }
+    fun interviewCompletedAt(interviewCompletedAt: Instant) =
+        apply { this.interviewCompletedAt = interviewCompletedAt }
 
     fun build() = Applicant(
         id = id,
@@ -53,6 +56,7 @@ class ApplicantFixtureBuilder {
         applicationDateTime = applicationDateTime,
         applicationSemester = applicationSemester,
         academicSemester = academicSemester,
-        availableTimes = availableTimes
+        availableTimes = availableTimes,
+        interviewCompletedAt = interviewCompletedAt,
     )
 }

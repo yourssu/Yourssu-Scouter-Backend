@@ -1,6 +1,7 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.storage
 
 import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestion
+import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestionCategory
 import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestionRepository
 import org.springframework.stereotype.Repository
 
@@ -17,6 +18,16 @@ class AssignedQuestionRepositoryImpl(
         return entities.map { entity ->
             entity.toDomain(requirementIdsByQuestionId[entity.id].orEmpty())
         }
+    }
+
+    override fun findApplicantIdsWithPersonalQuestion(applicantIds: Collection<Long>): Set<Long> {
+        if (applicantIds.isEmpty()) {
+            return emptySet()
+        }
+
+        return jpaAssignedQuestionRepository
+            .findApplicantIdsByCategory(applicantIds, AssignedQuestionCategory.PERSONAL)
+            .toSet()
     }
 
     override fun replaceAll(applicantId: Long, questions: List<AssignedQuestion>): List<AssignedQuestion> {

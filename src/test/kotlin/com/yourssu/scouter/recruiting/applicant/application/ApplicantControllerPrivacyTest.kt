@@ -49,7 +49,7 @@ class ApplicantControllerPrivacyTest {
             val restrictedDto = createApplicantDto(partId = 20L, name = "접근불가")
             val allDtos = listOf(accessibleDto, restrictedDto)
 
-            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null))
+            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null, viewerUserId = 1L))
                 .thenReturn(allDtos)
             whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), eq(allDtos)))
                 .thenReturn(listOf(accessibleDto))
@@ -75,7 +75,7 @@ class ApplicantControllerPrivacyTest {
             val authUserInfo = AuthUserInfo(userId = 1L)
             val dto = createApplicantDto(partId = 10L)
 
-            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null))
+            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null, viewerUserId = 1L))
                 .thenReturn(listOf(dto))
             whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
                 .thenReturn(emptyList())
@@ -104,7 +104,7 @@ class ApplicantControllerPrivacyTest {
             // given
             val authUserInfo = AuthUserInfo(userId = 1L)
             val dto = createApplicantDto(partId = 10L)
-            whenever(applicantService.readById(1L)).thenReturn(dto)
+            whenever(applicantService.readById(1L, 1L)).thenReturn(dto)
             whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
                 .thenReturn(listOf(dto))
 
@@ -126,7 +126,7 @@ class ApplicantControllerPrivacyTest {
             // given
             val authUserInfo = AuthUserInfo(userId = 1L)
             val dto = createApplicantDto(partId = 10L)
-            whenever(applicantService.readById(1L)).thenReturn(dto)
+            whenever(applicantService.readById(1L, 1L)).thenReturn(dto)
             whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
                 .thenReturn(emptyList())
 

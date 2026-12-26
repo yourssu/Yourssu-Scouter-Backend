@@ -2,6 +2,12 @@ package com.yourssu.scouter.recruiting.applicant.application.dto
 
 import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantDto
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
+import com.yourssu.scouter.recruiting.applicant.implement.AssignmentStatus
+import com.yourssu.scouter.recruiting.applicant.implement.DocumentStatus
+import com.yourssu.scouter.recruiting.applicant.implement.IncubatingStatus
+import com.yourssu.scouter.recruiting.applicant.implement.InterviewStatus
+import com.yourssu.scouter.recruiting.applicant.implement.MyEvaluationStatus
+import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -41,6 +47,27 @@ data class ReadApplicantResponse(
     val interviewAverageScore: Double?,
 
     val partId: Long,
+
+    @field:Schema(description = "서류 탭 상태. WAITING(평가 대기), IN_PROGRESS(제출된 평가 1건 이상), PASSED(합격), FAILED(불합격)")
+    val documentStatus: DocumentStatus?,
+
+    @field:Schema(description = "과제 탭 상태. PENDING(결과 대기), PASSED(합격), FAILED(불합격). null 이면 과제 탭에 속하지 않는 지원자")
+    val assignmentStatus: AssignmentStatus?,
+
+    @field:Schema(description = "면접 탭 상태. BEFORE(면접 종료 전), WAITING(면접 종료 후 평가 대기), IN_PROGRESS(면접 종료 후 제출된 평가 1건 이상), PASSED(합격), FAILED(불합격). null 이면 면접 탭에 속하지 않는 지원자")
+    val interviewStatus: InterviewStatus?,
+
+    @field:Schema(description = "인큐베이팅 탭 상태. IN_PROGRESS(인큐베이팅 중), FAILED(탈락). null 이면 인큐베이팅 탭에 속하지 않는 지원자")
+    val incubatingStatus: IncubatingStatus?,
+
+    @field:Schema(description = "조회하는 사용자의 서류 평가 제출 여부. SUBMITTED(제출 완료), NOT_SUBMITTED(미완료)")
+    val myDocumentEvaluationStatus: MyEvaluationStatus?,
+
+    @field:Schema(description = "조회하는 사용자의 면접 평가 제출 여부. SUBMITTED(제출 완료), NOT_SUBMITTED(미완료)")
+    val myInterviewEvaluationStatus: MyEvaluationStatus?,
+
+    @field:Schema(description = "면접 질문지 준비 여부. 개인 질문과 팀 공통(파트) 질문이 모두 있으면 true. interviewStatus 가 BEFORE 일 때 true 면 '면접 진행', false 면 '질문지 설계' 버튼")
+    val interviewQuestionnaireReady: Boolean,
 ) {
 
     companion object {
@@ -62,6 +89,13 @@ data class ReadApplicantResponse(
             documentAverageScore = applicantDto.documentAverageScore,
             interviewAverageScore = applicantDto.interviewAverageScore,
             partId = applicantDto.part.id,
+            documentStatus = applicantDto.stageStatuses?.document,
+            assignmentStatus = applicantDto.stageStatuses?.assignment,
+            interviewStatus = applicantDto.stageStatuses?.interview,
+            incubatingStatus = applicantDto.stageStatuses?.incubating,
+            myDocumentEvaluationStatus = applicantDto.myDocumentEvaluationStatus,
+            myInterviewEvaluationStatus = applicantDto.myInterviewEvaluationStatus,
+            interviewQuestionnaireReady = applicantDto.interviewQuestionnaireReady,
         )
     }
 }

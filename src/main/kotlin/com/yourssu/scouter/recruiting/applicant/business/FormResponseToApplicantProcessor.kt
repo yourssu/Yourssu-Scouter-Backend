@@ -61,6 +61,7 @@ class FormResponseToApplicantProcessor(
                 responseItems = userResponse.responseItems,
                 availableTimeQuestion = question.availableTimeQuestion,
             ),
+            interviewCompletedAt = null,
         )
 
         return ApplicantSyncInfo(applicant, formId, userResponse.responseId)
@@ -97,6 +98,7 @@ class FormResponseToApplicantProcessor(
                 responseItems = userResponse.responseItems,
                 availableTimeQuestion = applicantSyncMapping.availableTimeQuestion,
             ),
+            interviewCompletedAt = null,
         )
 
         return ApplicantSyncInfo(

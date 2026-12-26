@@ -66,5 +66,6 @@ class ScheduleWriterTest {
         applicationSemester = Semester(1L, Year.of(2025), Term.SPRING),
         academicSemester = "2-2",
         availableTimes = emptyList(),
+        interviewCompletedAt = null,
     )
 }

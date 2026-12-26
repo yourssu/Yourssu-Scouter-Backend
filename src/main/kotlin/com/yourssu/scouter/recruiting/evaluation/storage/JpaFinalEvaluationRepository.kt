@@ -16,6 +16,13 @@ interface JpaFinalEvaluationRepository : JpaRepository<FinalEvaluationEntity, Lo
     """)
     fun averageSubmittedScoresByApplicantIds(applicantIds: Collection<Long>): List<InterviewAverageScoreRow>
 
+    @Query("""
+        SELECT f.applicant.id
+        FROM FinalEvaluationEntity f
+        WHERE f.user.id = :evaluatorUserId AND f.applicant.id IN :applicantIds AND f.submittedAt IS NOT NULL
+    """)
+    fun findSubmittedApplicantIds(evaluatorUserId: Long, applicantIds: Collection<Long>): List<Long>
+
     fun deleteAllByApplicantId(applicantId: Long)
 }
 
