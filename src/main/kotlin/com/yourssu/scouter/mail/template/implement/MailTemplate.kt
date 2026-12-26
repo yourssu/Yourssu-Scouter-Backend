@@ -60,27 +60,41 @@ private object MailRenderer {
                 else -> recipientValue != null || sharedValue != null
             }
             if (isError) throw InvalidMailRenderingException()
+            if (variable is TemplateVariable.InterviewTime || variable is TemplateVariable.InterviewLocation) {
+                validateSingleInterview(context)
+            }
         }
     }
 
-    private val dateDisplayFormat: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyy년 MM월 dd일").withZone(ZoneId.of("Asia/Seoul"))
+    private fun validateSingleInterview(context: MailRenderContext) {
+        val count = context.interviews.size
+        if (count != 1) {
+            throw InvalidMailRenderingException(
+                "면접 시간이나 면접 장소 변수를 사용하려면 수신자의 면접 일정이 1건이어야 합니다: ${context.recipientEmail} (현재 ${count}건)",
+            )
+        }
+    }
+
+    private val dateFormat = seoulFormat("yyyy년 MM월 dd일")
+    private val timeFormat = seoulFormat("HH:mm")
+    private val dateTimeFormat = seoulFormat("yyyy년 MM월 dd일 HH:mm")
+
+    private fun seoulFormat(pattern: String): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(pattern).withZone(ZoneId.of("Asia/Seoul"))
 
     fun render(template: MailTemplate, context: MailRenderContext): RenderedMail {
         val values = template.variables.associate { variable ->
             val value = when (variable) {
-                is TemplateVariable.UserInput if variable.perRecipient -> context.recipientBindings[variable.key]
-                is TemplateVariable.UserInput -> context.sharedBindings[variable.key]
+                is TemplateVariable.UserInput -> {
+                    val bindings = if (variable.perRecipient) context.recipientBindings else context.sharedBindings
+                    bindings[variable.key]?.let { formatUserInput(variable, it) }
+                }
                 is TemplateVariable.PartName -> context.recipientAttributes["applicant.part.name"]
                 is TemplateVariable.ApplicantBound -> context.recipientAttributes[variable.attributeKey]
+                is TemplateVariable.InterviewTime -> dateTimeFormat.format(context.interviews.single().startTime)
+                is TemplateVariable.InterviewLocation -> context.interviews.single().location
             } ?: error("Unresolved variable ${variable.key} for recipient ${context.recipientEmail}")
-            val displayValue =
-                if (variable is TemplateVariable.UserInput && variable.type == VariableType.DATE) {
-                    formatDateValue(value)
-                } else {
-                    value
-                }
-            variable.key to displayValue
+            variable.key to value
         }
         val renderedSubject = template.subject.substitute(values)
         val renderedBody = MailPlaceholderParser.substitute(template.bodyHtml, values)
@@ -92,13 +106,31 @@ private object MailRenderer {
         )
     }
 
-    private fun formatDateValue(raw: String): String {
-        return try {
-            dateDisplayFormat.format(Instant.parse(raw))
-        } catch (e: DateTimeParseException) {
-            raw
+    private fun formatUserInput(
+        variable: TemplateVariable.UserInput,
+        raw: String,
+    ): String =
+        when (variable.type) {
+            // 기존 호출자가 표시용 문자열을 그대로 보낼 수 있어 DATE만 원본을 허용한다
+            VariableType.DATE -> dateFormat.formatOrNull(raw) ?: raw
+            VariableType.TIME -> timeFormat.formatOrNull(raw) ?: throw invalidTimeInput(variable, raw)
+            VariableType.DATETIME -> dateTimeFormat.formatOrNull(raw) ?: throw invalidTimeInput(variable, raw)
+            else -> raw
         }
-    }
+
+    private fun DateTimeFormatter.formatOrNull(raw: String): String? =
+        try {
+            format(Instant.parse(raw))
+        } catch (e: DateTimeParseException) {
+            null
+        }
+
+    private fun invalidTimeInput(
+        variable: TemplateVariable.UserInput,
+        raw: String,
+    ) = InvalidMailRenderingException(
+        "${variable.type} 변수의 값은 ISO 8601 UTC 문자열이어야 합니다: ${variable.displayName} (입력값: $raw)",
+    )
 
     data class RenderedMail(
         val recipientEmail: String,

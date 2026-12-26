@@ -7,6 +7,8 @@ interface ScheduleRepository {
 
     fun findAllByPartId(partId: Long): List<ReadScheduleDto>
 
+    fun findAllByApplicantIds(applicantIds: List<Long>): List<ReadScheduleDto>
+
     fun deleteAllByPartId(partId: Long): Int
 
     fun deleteAllInBatch(ids: List<Long>)

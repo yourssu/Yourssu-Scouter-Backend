@@ -33,6 +33,19 @@ interface JpaScheduleRepository : JpaRepository<ScheduleEntity, Long> {
     )
     fun findAllWithNames(): List<ScheduleWithNames>
 
+    @Query(
+        """
+        SELECT new com.yourssu.scouter.recruiting.schedule.storage.ScheduleWithNames(
+            s.id, a.id, a.name, p.name, s.startTime, s.endTime, s.locationType, s.locationDetail
+        )
+        FROM ScheduleEntity s
+        JOIN s.part p
+        JOIN s.applicant a
+        WHERE a.id IN :applicantIds
+        """,
+    )
+    fun findAllWithNamesByApplicantIds(applicantIds: List<Long>): List<ScheduleWithNames>
+
     @Modifying
     @Query("DELETE FROM ScheduleEntity s WHERE s.part.id = :partId")
     fun deleteAllByPartId(partId: Long): Int
