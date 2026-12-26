@@ -161,6 +161,7 @@ class ApplicantService(
                 stageStatuses = StageStatuses.of(
                     state = applicant.state,
                     hasAssignment = applicant.part.hasAssignment,
+                    isInInterviewStage = applicant.isInInterviewStage(),
                     hasSubmittedDocumentEvaluation = dto.documentAverageScore != null,
                     interviewCompleted = applicant.interviewCompletedAt != null,
                     hasSubmittedInterviewEvaluation = dto.interviewAverageScore != null,

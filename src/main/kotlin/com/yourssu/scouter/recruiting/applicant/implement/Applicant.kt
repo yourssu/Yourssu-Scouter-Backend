@@ -31,12 +31,14 @@ class Applicant(
         )
     }
 
+    /** 현재 파트 설정과 지원자 상태를 기준으로 면접 진행 단계인지 판단한다. */
+    fun isInInterviewStage(): Boolean =
+        state == ApplicantState.ASSIGNMENT_ACCEPTED ||
+            (state == ApplicantState.DOCUMENT_ACCEPTED && !part.hasAssignment)
+
     /** 면접 단계의 지원자만 면접을 종료할 수 있다. 이미 종료했다면 최초 종료 시각을 유지한다. */
     fun completeInterview(completedAt: Instant): Applicant {
-        val interviewStageState =
-            if (part.hasAssignment) ApplicantState.ASSIGNMENT_ACCEPTED else ApplicantState.DOCUMENT_ACCEPTED
-
-        if (state != interviewStageState) {
+        if (!isInInterviewStage()) {
             throw InterviewCompletionNotAllowedException("면접 단계의 지원자만 면접을 종료할 수 있습니다.")
         }
 

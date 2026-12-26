@@ -12,6 +12,7 @@ data class StageStatuses(
         fun of(
             state: ApplicantState,
             hasAssignment: Boolean,
+            isInInterviewStage: Boolean,
             hasSubmittedDocumentEvaluation: Boolean,
             interviewCompleted: Boolean,
             hasSubmittedInterviewEvaluation: Boolean,
@@ -33,7 +34,7 @@ data class StageStatuses(
                 ApplicantState.DOCUMENT_ACCEPTED -> StageStatuses(
                     document = DocumentStatus.PASSED,
                     assignment = if (hasAssignment) AssignmentStatus.PENDING else null,
-                    interview = if (hasAssignment) null else ongoingInterview,
+                    interview = if (isInInterviewStage) ongoingInterview else null,
                 )
 
                 ApplicantState.ASSIGNMENT_REJECTED -> StageStatuses(
@@ -44,7 +45,7 @@ data class StageStatuses(
                 ApplicantState.ASSIGNMENT_ACCEPTED -> StageStatuses(
                     document = DocumentStatus.PASSED,
                     assignment = AssignmentStatus.PASSED,
-                    interview = ongoingInterview,
+                    interview = if (isInInterviewStage) ongoingInterview else null,
                 )
 
                 ApplicantState.INTERVIEW_REJECTED -> StageStatuses(

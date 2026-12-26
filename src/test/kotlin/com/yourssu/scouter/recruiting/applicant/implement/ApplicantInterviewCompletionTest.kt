@@ -24,6 +24,16 @@ class ApplicantInterviewCompletionTest {
     }
 
     @Test
+    fun `과제를 끈 뒤에도 과제 합격 지원자는 면접 단계로 유지되어 종료할 수 있다`() {
+        val applicant = ApplicantFixtureBuilder()
+            .state(ApplicantState.ASSIGNMENT_ACCEPTED)
+            .build()
+
+        assertThat(applicant.isInInterviewStage()).isTrue()
+        assertThat(applicant.completeInterview(completedAt).interviewCompletedAt).isEqualTo(completedAt)
+    }
+
+    @Test
     fun `면접 단계가 아니면 종료할 수 없다`() {
         val applicant = ApplicantFixtureBuilder().state(ApplicantState.UNDER_REVIEW).build()
 

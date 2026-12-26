@@ -47,8 +47,10 @@ class StageStatusesTest {
     private fun statuses(
         state: ApplicantState,
         hasAssignment: Boolean = false,
+        isInInterviewStage: Boolean = state == ApplicantState.ASSIGNMENT_ACCEPTED ||
+            (state == ApplicantState.DOCUMENT_ACCEPTED && !hasAssignment),
         documentSubmitted: Boolean = false,
         completed: Boolean = false,
         interviewSubmitted: Boolean = false,
-    ) = StageStatuses.of(state, hasAssignment, documentSubmitted, completed, interviewSubmitted)
+    ) = StageStatuses.of(state, hasAssignment, isInInterviewStage, documentSubmitted, completed, interviewSubmitted)
 }
