@@ -10,6 +10,7 @@ import com.yourssu.scouter.auth.support.annotation.AuthUser
 import com.yourssu.scouter.auth.support.resolver.AuthUserInfo
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
@@ -35,7 +36,7 @@ class ApplicantSyncController(
     )
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants")
+            Header(name = "Location", description = "/applicants", schema = Schema(type = "string"))
         ]
     )
     @PostMapping("/applicants/include-from-forms")
@@ -48,7 +49,7 @@ class ApplicantSyncController(
 
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants")
+            Header(name = "Location", description = "/applicants", schema = Schema(type = "string"))
         ]
     )
     @PostMapping("/applicants/include-from-forms/semesters/{semesterId}")

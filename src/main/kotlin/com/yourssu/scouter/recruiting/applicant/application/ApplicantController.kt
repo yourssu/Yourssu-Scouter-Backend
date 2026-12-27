@@ -48,7 +48,7 @@ class ApplicantController(
     @Operation(summary = "지원자 추가 API")
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants/{applicantId}")
+            Header(name = "Location", description = "/applicants/{applicantId}", schema = Schema(type = "string"))
         ]
     )
     @PostMapping("/applicants")

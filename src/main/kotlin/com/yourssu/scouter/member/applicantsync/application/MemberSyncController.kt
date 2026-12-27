@@ -11,6 +11,7 @@ import com.yourssu.scouter.member.applicantsync.business.MemberSyncService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.ResponseEntity
@@ -33,7 +34,7 @@ class MemberSyncController(
     @Operation(summary = "지원자 중 합격자 멤버 동기화", description = "리크루팅 지원자 중 합격자를 멤버에 동기화 합니다.")
     @ApiResponse(description = "OK", responseCode = "200")
     @ApiResponse(description = "CREATED", responseCode = "201", headers = [
-        Header(name = "Location", description = "/members")
+        Header(name = "Location", description = "/members", schema = Schema(type = "string"))
     ])
     @PostMapping("/members/include-from-applicants")
     fun includeFromApplicants(
@@ -49,7 +50,7 @@ class MemberSyncController(
         responses = [
             ApiResponse(description = "OK", responseCode = "200"),
             ApiResponse(description = "CREATED", responseCode = "201", headers = [
-                Header(name = "Location", description = "/members")
+                Header(name = "Location", description = "/members", schema = Schema(type = "string"))
             ]),
         ],
     )
