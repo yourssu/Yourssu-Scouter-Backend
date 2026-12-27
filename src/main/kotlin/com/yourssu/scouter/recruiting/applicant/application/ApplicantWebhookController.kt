@@ -6,6 +6,7 @@ import com.yourssu.scouter.recruiting.applicant.business.ApplicantSyncService
 import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantSyncResult
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -31,7 +32,7 @@ class ApplicantWebhookController(
     )
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants")
+            Header(name = "Location", description = "/applicants", schema = Schema(type = "string"))
         ]
     )
     @PostMapping("/applicants/webhook")

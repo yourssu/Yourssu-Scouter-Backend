@@ -14,6 +14,7 @@ import com.yourssu.scouter.recruiting.comment.application.dto.CreateInterviewCom
 import com.yourssu.scouter.recruiting.comment.application.dto.QuestionInterviewCommentsResponse
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
@@ -46,7 +47,7 @@ class CommentController(
     @Operation(summary = "면접 질문 코멘트 작성")
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants/{applicantId}/interviews/comments/{commentId}"),
+            Header(name = "Location", description = "/applicants/{applicantId}/interviews/comments/{commentId}", schema = Schema(type = "string")),
         ],
     )
     @PostMapping("/applicants/{applicantId}/interviews/comments")
@@ -84,7 +85,7 @@ class CommentController(
     @Operation(summary = "인라인 코멘트 작성")
     @ApiResponse(
         description = "CREATED", responseCode = "201", headers = [
-            Header(name = "Location", description = "/applicants/{applicantId}/documents/comments/{commentId}"),
+            Header(name = "Location", description = "/applicants/{applicantId}/documents/comments/{commentId}", schema = Schema(type = "string")),
         ],
     )
     @PostMapping("/applicants/{applicantId}/documents/comments")
