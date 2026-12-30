@@ -1,23 +1,25 @@
 package com.yourssu.scouter.recruiting.applicant.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantDto
 
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
 import com.yourssu.scouter.masterdata.division.business.dto.DivisionDto
 import com.yourssu.scouter.masterdata.part.business.dto.PartDto
 import com.yourssu.scouter.masterdata.semester.business.dto.SemesterDto
-import com.yourssu.scouter.masterdata.semester.implement.Term
+import com.yourssu.scouter.masterdata.semester.implement.Semester
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.mock
 import java.time.Instant
-import java.time.Year
+import java.time.LocalDate
 
 @Suppress("NonAsciiCharacters")
 class ApplicantPrivacyServiceTest {
 
-    private val service = ApplicantPrivacyService()
+    private val service = ApplicantPrivacyService(applicantReader = mock(), pastSemesterPolicy = PastSemesterPolicy())
 
     @Nested
     @DisplayName("filterAccessibleApplicants 호출 시")
@@ -57,6 +59,24 @@ class ApplicantPrivacyServiceTest {
         }
 
         @Test
+        fun `과거 학기 지원자는 privileged 유저에게만 반환된다`() {
+            // given
+            val dtos = listOf(
+                createApplicantDto(partId = 10L, name = "과거", semester = currentSemester.previous()),
+                createApplicantDto(partId = 10L, name = "현재"),
+                createApplicantDto(partId = 10L, name = "다음", semester = currentSemester.next()),
+            )
+
+            // when
+            val memberResult = service.filterAccessibleApplicants(ApplicantAccessScope(false, setOf(10L)), dtos)
+            val adminResult = service.filterAccessibleApplicants(ApplicantAccessScope(true, emptySet()), dtos)
+
+            // then
+            assertThat(memberResult.map { it.name }).containsExactly("현재", "다음")
+            assertThat(adminResult.map { it.name }).containsExactly("과거", "현재", "다음")
+        }
+
+        @Test
         fun `멤버가 아닌 유저는 빈 목록이 반환된다`() {
             // given
             val dtos = listOf(createApplicantDto(partId = 10L))
@@ -82,10 +102,16 @@ class ApplicantPrivacyServiceTest {
         }
     }
 
-    private fun createApplicantDto(partId: Long, name: String = "홍길동"): ApplicantDto {
+    private val currentSemester = Semester.of(LocalDate.now())
+
+    private fun createApplicantDto(
+        partId: Long,
+        name: String = "홍길동",
+        semester: Semester = currentSemester,
+    ): ApplicantDto {
         val divisionDto = DivisionDto(id = 1L, name = "개발")
         val partDto = PartDto(id = partId, division = divisionDto, name = "Server")
-        val semesterDto = SemesterDto(id = 1L, year = Year.of(2025), term = Term.SPRING)
+        val semesterDto = SemesterDto(id = 1L, year = semester.year, term = semester.term)
 
         return ApplicantDto(
             id = 1L,

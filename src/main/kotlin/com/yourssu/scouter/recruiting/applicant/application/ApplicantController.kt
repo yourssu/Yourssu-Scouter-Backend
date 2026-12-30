@@ -64,7 +64,7 @@ class ApplicantController(
 
     @Operation(
         summary = "지원자 목록 조회",
-        description = "지원자 목록을 검색, 필터링을 통해 얻습니다. 필터링에 필요한 정보는 각 api에서 얻어야 합니다."
+        description = "지원자 목록을 검색, 필터링을 통해 얻습니다. 필터링에 필요한 정보는 각 api에서 얻어야 합니다. 과거 학기 지원자는 관리자에게만 반환합니다."
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "OK"),
@@ -108,6 +108,16 @@ class ApplicantController(
     }
 
     @Operation(summary = "지원자 정보 수정", description = "변경할 지원자 정보의 값을 보냅니다. 변경되지 않은 값은 보내면 안 됩니다.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "수정 성공"),
+        ApiResponse(
+            responseCode = "409",
+            description = "과거 학기 지원자이거나, 과거 학기로 옮기려는 경우",
+            content = [
+                Content(schema = Schema(implementation = ExceptionResponse::class)),
+            ],
+        ),
+    )
     @PatchMapping("/applicants/{applicantId}")
     fun updateById(
         @PathVariable applicantId: Long,

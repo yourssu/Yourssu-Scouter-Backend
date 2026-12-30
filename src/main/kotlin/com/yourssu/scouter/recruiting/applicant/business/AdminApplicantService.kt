@@ -1,5 +1,7 @@
 package com.yourssu.scouter.recruiting.applicant.business
 
+import com.yourssu.scouter.recruiting.applicant.implement.ApplicantWriter
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.applicant.business.dto.AdminApplicantAnswerDto
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswer
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswerReader
@@ -24,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional
  */
 @Service
 class AdminApplicantService(
-    private val applicantService: ApplicantService,
     private val applicantReader: ApplicantReader,
+    private val applicantWriter: ApplicantWriter,
     private val applicantAnswerReader: ApplicantAnswerReader,
     private val applicantAnswerWriter: ApplicantAnswerWriter,
     private val documentSectionReader: DocumentSectionReader,
@@ -34,6 +36,7 @@ class AdminApplicantService(
     private val documentCommentWriter: DocumentCommentWriter,
     private val scheduleWriter: ScheduleWriter,
     private val assignedQuestionWriter: AssignedQuestionWriter,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     fun readAnswers(applicantId: Long): List<AdminApplicantAnswerDto> {
@@ -48,7 +51,7 @@ class AdminApplicantService(
 
     @Transactional
     fun addAnswer(applicantId: Long, question: String, answer: String, sectionId: Long?): AdminApplicantAnswerDto {
-        applicantReader.readById(applicantId)
+        validateEditable(applicantId)
 
         val written = applicantAnswerWriter.write(
             ApplicantAnswer(
@@ -65,6 +68,7 @@ class AdminApplicantService(
     @Transactional
     fun updateAnswer(answerId: Long, question: String, answer: String, sectionId: Long?): AdminApplicantAnswerDto {
         val target: ApplicantAnswer = applicantAnswerReader.readById(answerId)
+        validateEditable(target.applicantId)
 
         val written = applicantAnswerWriter.write(
             ApplicantAnswer(
@@ -82,17 +86,23 @@ class AdminApplicantService(
     @Transactional
     fun deleteAnswer(answerId: Long) {
         val target: ApplicantAnswer = applicantAnswerReader.readById(answerId)
+        validateEditable(target.applicantId)
 
         applicantAnswerWriter.delete(target.id!!)
+    }
+
+    private fun validateEditable(applicantId: Long) {
+        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
     }
 
     /**
      * 지원자와 그 지원자를 참조하는 행을 모두 지운다. 자식부터 지워야 외래 키에 막히지 않는다.
      * 면접 평가를 지우면 평가가 하나도 남지 않은 면접 루브릭의 잠금도 함께 풀린다.
+     * 보관 기간이 지났거나 파기 요청을 받은 개인정보를 지워야 하므로 과거 학기 지원자도 삭제할 수 있다.
      */
     @Transactional
     fun deleteWithRelatedData(applicantId: Long) {
-        applicantReader.readById(applicantId)
+        val target = applicantReader.readById(applicantId)
 
         interviewEvaluationService.deleteAllByApplicantIdAndUnlockRubrics(applicantId)
         documentEvaluationService.deleteAllByApplicantId(applicantId)
@@ -101,6 +111,6 @@ class AdminApplicantService(
         assignedQuestionWriter.deleteAllByApplicantId(applicantId)
         applicantAnswerWriter.deleteAllByApplicantId(applicantId)
 
-        applicantService.deleteById(applicantId)
+        applicantWriter.delete(target)
     }
 }
