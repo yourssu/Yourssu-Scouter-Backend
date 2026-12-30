@@ -1,5 +1,7 @@
 package com.yourssu.scouter.recruiting.comment.application
 
+import com.yourssu.scouter.recruiting.applicant.business.ApplicantPrivacyService
+import com.yourssu.scouter.member.core.business.MemberPrivacyService
 import com.yourssu.scouter.recruiting.comment.application.dto.CreateDocumentCommentRequest
 
 import com.yourssu.scouter.recruiting.comment.application.dto.ReadDocumentCommentResponse
@@ -32,13 +34,17 @@ import java.net.URI
 @RestController
 class CommentController(
     private val commentService: CommentService,
+    private val applicantPrivacyService: ApplicantPrivacyService,
+    private val memberPrivacyService: MemberPrivacyService,
 ) {
 
     @Operation(summary = "면접 질문 코멘트 목록 조회", description = "지원자의 할당된 질문별로 코멘트를 그룹화하여 조회합니다.")
     @GetMapping("/applicants/{applicantId}/interviews/comments")
     fun readAllInterviewComments(
+        @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<List<QuestionInterviewCommentsResponse>> {
+        applicantPrivacyService.validateSemesterReadable(applicantId, memberPrivacyService.isPrivilegedUser(authUserInfo.userId))
         val comments = commentService.readAllInterviewCommentsByApplicantId(applicantId)
 
         return ResponseEntity.ok(comments.map(QuestionInterviewCommentsResponse::from))
@@ -75,8 +81,10 @@ class CommentController(
     @Operation(summary = "인라인 코멘트 조회")
     @GetMapping("/applicants/{applicantId}/documents/comments")
     fun readAllDocumentComments(
+        @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<List<ReadDocumentCommentResponse>> {
+        applicantPrivacyService.validateSemesterReadable(applicantId, memberPrivacyService.isPrivilegedUser(authUserInfo.userId))
         val comments = commentService.readAllDocumentCommentsByApplicantId(applicantId)
 
         return ResponseEntity.ok(comments.map(ReadDocumentCommentResponse::from))
