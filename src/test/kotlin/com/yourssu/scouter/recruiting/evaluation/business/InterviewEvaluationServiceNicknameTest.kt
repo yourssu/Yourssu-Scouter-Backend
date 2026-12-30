@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.evaluation.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.auth.user.implement.User
 import com.yourssu.scouter.auth.user.implement.UserInfo
 import com.yourssu.scouter.auth.user.implement.UserReader
@@ -44,7 +45,8 @@ class InterviewEvaluationServiceNicknameTest {
             interviewRubricWriter,
             applicantReader,
             userReader,
-            evaluatorDirectory
+            evaluatorDirectory,
+            mock(PastSemesterPolicy::class.java),
         )
     }
 
