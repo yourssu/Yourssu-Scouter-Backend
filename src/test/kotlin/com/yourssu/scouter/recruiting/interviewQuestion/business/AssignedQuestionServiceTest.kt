@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.masterdata.part.implement.PartReader
 import com.yourssu.scouter.masterdata.part.implement.fixture.PartFixtureBuilder
 import com.yourssu.scouter.masterdata.semester.implement.fixture.SemesterFixtureBuilder
@@ -90,6 +91,7 @@ class AssignedQuestionServiceTest {
             memberReader,
             interviewEvaluationReader,
             InterviewRubricLockPolicy(interviewRubricReader, mock(PartReader::class.java)),
+            mock(PastSemesterPolicy::class.java),
         )
 
         whenever(interviewEvaluationReader.existsByApplicantId(any())).thenReturn(false)
