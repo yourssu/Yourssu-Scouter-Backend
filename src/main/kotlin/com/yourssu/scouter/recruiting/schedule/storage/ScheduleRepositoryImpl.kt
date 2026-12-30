@@ -28,10 +28,6 @@ class ScheduleRepositoryImpl(
         return jpaScheduleRepository.findAllWithNamesByApplicantIds(applicantIds).map(ScheduleWithNames::toDomain)
     }
 
-    override fun deleteAllByPartId(partId: Long): Int {
-        return jpaScheduleRepository.deleteAllByPartId(partId)
-    }
-
     override fun deleteAllInBatch(ids: List<Long>) {
         jpaScheduleRepository.deleteAllByIdIn(ids)
     }
@@ -40,8 +36,8 @@ class ScheduleRepositoryImpl(
         jpaScheduleRepository.deleteAllByApplicantId(applicantId)
     }
 
-    override fun existsById(id: Long): Boolean {
-        return jpaScheduleRepository.existsById(id)
+    override fun findApplicantIdById(id: Long): Long? {
+        return jpaScheduleRepository.findApplicantIdById(id)
     }
 
     override fun updateLocationById(

@@ -18,5 +18,5 @@ class ScheduleReader(
         return scheduleRepository.findAllByApplicantIds(applicantIds)
     }
 
-    fun existsById(id: Long) = scheduleRepository.existsById(id)
+    fun findApplicantIdById(id: Long): Long? = scheduleRepository.findApplicantIdById(id)
 }

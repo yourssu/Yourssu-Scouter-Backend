@@ -1,5 +1,8 @@
 package com.yourssu.scouter.recruiting.schedule.application
 
+import com.yourssu.scouter.member.core.business.MemberPrivacyService
+import com.yourssu.scouter.auth.support.resolver.AuthUserInfo
+import com.yourssu.scouter.auth.support.annotation.AuthUser
 import com.yourssu.scouter.recruiting.schedule.application.dto.ReadScheduleResponse
 
 import com.yourssu.scouter.recruiting.schedule.application.dto.DeleteByPartResponse
@@ -27,6 +30,7 @@ import java.net.URI
 @RequestMapping("/recruiter")
 class ScheduleController(
     private val scheduleService: ScheduleService,
+    private val memberPrivacyService: MemberPrivacyService,
 ) {
     @Operation(summary = "면접 스케줄 추가 API", description = "면접 스케줄을 추가하는 API 입니다.")
     @ApiResponse(description = "CREATED", responseCode = "201")
@@ -42,13 +46,17 @@ class ScheduleController(
 
     @Operation(
         summary = "면접 스케줄 조회 API",
-        description = "면접 스케줄 조회 API 입니다. 추후 partID를 입력하지 않으면 전체 조회가 되도록 변경 예정",
+        description = "면접 스케줄 조회 API 입니다. 추후 partID를 입력하지 않으면 전체 조회가 되도록 변경 예정. 과거 학기 지원자의 스케줄은 관리자에게만 반환합니다.",
     )
     @GetMapping("/schedule")
     fun getSchedules(
+        @AuthUser authUserInfo: AuthUserInfo,
         @RequestParam partId: Long?,
     ) = ResponseEntity.ok(
-        scheduleService.readSchedules(partId).map(ReadScheduleResponse::from),
+        scheduleService.readSchedules(
+            partId = partId,
+            includePastSemesters = memberPrivacyService.isPrivilegedUser(authUserInfo.userId),
+        ).map(ReadScheduleResponse::from),
     )
 
     @Operation(
@@ -73,7 +81,7 @@ class ScheduleController(
 
     @Operation(
         summary = "파트별 스케줄 삭제 API",
-        description = "특정 파트의 모든 면접 스케줄을 삭제합니다.",
+        description = "특정 파트의 모든 면접 스케줄을 삭제합니다. 과거 학기 지원자의 스케줄은 삭제하지 않습니다.",
     )
     @ApiResponse(description = "OK", responseCode = "200")
     @ApiResponse(description = "파트를 찾을 수 없음", responseCode = "404")
@@ -87,7 +95,7 @@ class ScheduleController(
 
     @Operation(
         summary = "파트 스케줄 수정 API",
-        description = "특정 파트의 스케줄을 전체 수정합니다.",
+        description = "특정 파트의 스케줄을 전체 수정합니다. 과거 학기 지원자의 스케줄은 요청에 없어도 유지됩니다.",
     )
     @ApiResponse(description = "OK", responseCode = "200")
     @ApiResponse(description = "파트/지원자를 찾을 수 없음", responseCode = "404")

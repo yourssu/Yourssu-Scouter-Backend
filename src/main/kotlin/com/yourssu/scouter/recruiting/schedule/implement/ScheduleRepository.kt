@@ -9,13 +9,11 @@ interface ScheduleRepository {
 
     fun findAllByApplicantIds(applicantIds: List<Long>): List<ReadScheduleDto>
 
-    fun deleteAllByPartId(partId: Long): Int
-
     fun deleteAllInBatch(ids: List<Long>)
 
     fun deleteAllByApplicantId(applicantId: Long)
 
-    fun existsById(id: Long): Boolean
+    fun findApplicantIdById(id: Long): Long?
 
     fun updateLocationById(
         scheduleId: Long,

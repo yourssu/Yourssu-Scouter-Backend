@@ -10,10 +10,6 @@ class ScheduleWriter(
         scheduleRepository.saveAll(schedules)
     }
 
-    fun deleteAllByPart(partId: Long): Int {
-        return scheduleRepository.deleteAllByPartId(partId)
-    }
-
     fun deleteAll(ids: List<Long>) = scheduleRepository.deleteAllInBatch(ids)
 
     fun deleteAllByApplicantId(applicantId: Long) = scheduleRepository.deleteAllByApplicantId(applicantId)
