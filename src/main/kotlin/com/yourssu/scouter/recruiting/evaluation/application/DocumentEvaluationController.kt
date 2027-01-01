@@ -11,10 +11,7 @@ import com.yourssu.scouter.recruiting.evaluation.application.dto.SaveDocumentEva
 import com.yourssu.scouter.recruiting.evaluation.application.dto.ReadEvaluatorStatusResponse
 
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantAccessScope
-import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantDto
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantPrivacyService
-import com.yourssu.scouter.recruiting.applicant.business.ApplicantService
-import com.yourssu.scouter.recruiting.support.business.exception.ApplicantAccessDeniedException
 import com.yourssu.scouter.auth.support.annotation.AuthUser
 import com.yourssu.scouter.auth.support.resolver.AuthUserInfo
 import com.yourssu.scouter.recruiting.evaluation.business.DocumentEvaluationService
@@ -35,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController
 class DocumentEvaluationController(
     private val documentEvaluationService: DocumentEvaluationService,
     private val documentEvaluationViewService: DocumentEvaluationViewService,
-    private val applicantService: ApplicantService,
     private val applicantPrivacyService: ApplicantPrivacyService,
     private val memberPrivacyService: MemberPrivacyService,
 ) {
@@ -101,13 +97,8 @@ class DocumentEvaluationController(
     }
 
     private fun requireAccessible(applicantId: Long, userId: Long) {
-        val applicantDto: ApplicantDto = applicantService.readById(applicantId)
         val isPrivileged = memberPrivacyService.isPrivilegedUser(userId)
         val memberPartIds = if (isPrivileged) emptySet() else memberPrivacyService.getMemberPartIds(userId)
-        val scope = ApplicantAccessScope(isPrivileged, memberPartIds)
-        val accessible = applicantPrivacyService.filterAccessibleApplicants(scope, listOf(applicantDto))
-        if (accessible.isEmpty()) {
-            throw ApplicantAccessDeniedException("해당 지원자의 정보를 조회할 권한이 없습니다.")
-        }
+        applicantPrivacyService.validateAccessible(ApplicantAccessScope(isPrivileged, memberPartIds), applicantId)
     }
 }
