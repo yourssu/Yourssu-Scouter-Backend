@@ -1,5 +1,7 @@
 package com.yourssu.scouter.recruiting.schedule.business
 
+import com.yourssu.scouter.recruiting.schedule.implement.ReadScheduleDto
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.schedule.business.dto.CreateScheduleCommand
 
 import com.yourssu.scouter.recruiting.schedule.business.dto.UpdateScheduleLocationCommand
@@ -29,18 +31,22 @@ class ScheduleService(
     private val partReader: PartReader,
     private val applicantReader: ApplicantReader,
     private val autoScheduleGenerator: AutoScheduleGenerator,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
     private val logger = org.slf4j.LoggerFactory.getLogger(ScheduleService::class.java)
 
     @Transactional
     fun createSchedules(scheduleCommands: List<CreateScheduleCommand>) {
         val schedules = commandsToInterviewSchedules(scheduleCommands)
+        validateEditable(schedules)
+
         scheduleWriter.writeAll(schedules)
     }
 
-    fun readSchedules(partId: Long?): List<ScheduleDto> {
+    fun readSchedules(partId: Long?, includePastSemesters: Boolean): List<ScheduleDto> {
         val schedules = if (partId == null) scheduleReader.readAll() else scheduleReader.readAllByPartId(partId)
-        return schedules.map(ScheduleDto::from)
+        val readable = if (includePastSemesters) schedules else excludePastSemesters(schedules)
+        return readable.map(ScheduleDto::from)
     }
 
     fun autoGenerateSchedules(
@@ -50,14 +56,20 @@ class ScheduleService(
         size: Int,
     ): List<List<AutoScheduleDto>> {
         val applicants = applicantReader.readByPartIdUnderReview(partId)
+            .filterNot { pastSemesterPolicy.isPast(it.applicationSemester) }
         return autoScheduleGenerator.generateSchedules(applicants, strategy, size, Duration.ofMinutes(duration))
     }
 
     @Transactional
     fun deleteByPart(partId: Long): Int {
         val part = partReader.readById(partId) // 파트가 존재하는지 확인, 존재하지 않으면 PartNotFoundException이 발생함
-        logger.debug("${part.name} 파트의 모든 면접 스케줄을 삭제합니다")
-        return scheduleWriter.deleteAllByPart(partId)
+        logger.debug("${part.name} 파트의 과거 학기를 제외한 모든 면접 스케줄을 삭제합니다")
+
+        val toDeletes = excludePastSemesters(scheduleReader.readAllByPartId(partId)).map { it.id }
+        if (toDeletes.isNotEmpty()) {
+            scheduleWriter.deleteAll(toDeletes)
+        }
+        return toDeletes.size
     }
 
     @Transactional
@@ -72,12 +84,16 @@ class ScheduleService(
         val requestKeys: Set<Pair<Instant, Long?>> = requests.map { it.startTime to it.applicant.id }.toSet()
         val existsKeys: Set<Pair<Instant, Long?>> = exists.map { it.startTime to it.applicantId }.toSet()
 
-        val toDeletes = exists.filter { (it.startTime to it.applicantId) !in requestKeys }.map { it.id }
+        // 과거 학기 스케줄은 조회 권한에 따라 요청에 없을 수 있으므로, 빠져 있어도 삭제로 해석하지 않는다.
+        val toDeletes = excludePastSemesters(exists)
+            .filter { (it.startTime to it.applicantId) !in requestKeys }
+            .map { it.id }
         if (toDeletes.isNotEmpty()) {
             scheduleWriter.deleteAll(toDeletes)
         }
 
         val toCreates = requests.filter { (it.startTime to it.applicant.id) !in existsKeys }
+        validateEditable(toCreates)
         if (toCreates.isNotEmpty()) {
             scheduleWriter.writeAll(toCreates)
         }
@@ -85,11 +101,21 @@ class ScheduleService(
 
     @Transactional
     fun updateLocation(command: UpdateScheduleLocationCommand) {
-        if (!scheduleReader.existsById(command.scheduleId)) {
-            throw ScheduleNotFoundException(command.scheduleId)
-        }
+        val applicantId = scheduleReader.findApplicantIdById(command.scheduleId)
+            ?: throw ScheduleNotFoundException(command.scheduleId)
+        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
 
         scheduleWriter.updateLocationById(command.scheduleId, command.locationType, command.locationDetail)
+    }
+
+    private fun excludePastSemesters(schedules: List<ReadScheduleDto>): List<ReadScheduleDto> {
+        val applicants = applicantReader.readByIds(schedules.map { it.applicantId }.distinct())
+
+        return schedules.filterNot { pastSemesterPolicy.isPast(applicants.getValue(it.applicantId).applicationSemester) }
+    }
+
+    private fun validateEditable(schedules: List<Schedule>) {
+        schedules.forEach { pastSemesterPolicy.validateEditable(it.applicant.applicationSemester) }
     }
 
     private fun commandsToInterviewSchedules(commands: List<CreateScheduleCommand>): List<Schedule> {

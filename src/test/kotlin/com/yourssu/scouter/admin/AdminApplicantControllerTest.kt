@@ -2,7 +2,7 @@ package com.yourssu.scouter.admin
 
 import com.yourssu.scouter.masterdata.division.storage.DivisionEntity
 import com.yourssu.scouter.masterdata.part.storage.PartEntity
-import com.yourssu.scouter.masterdata.semester.implement.Term
+import com.yourssu.scouter.masterdata.semester.implement.Semester
 import com.yourssu.scouter.masterdata.semester.storage.SemesterEntity
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
 import com.yourssu.scouter.recruiting.applicant.storage.ApplicantAnswerEntity
@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.Year
+import java.time.LocalDate
 
 /**
  * 상세 화면은 서류 평가 문항(document_section)이 있는 파트에서만 드롭다운을 그린다.
@@ -50,10 +50,12 @@ class AdminApplicantControllerTest {
         em.persist(division)
         val part = PartEntity(null, division, "렌더파트", 98)
         em.persist(part)
+        // 과거 학기 지원자는 수정할 수 없으므로 현재 학기를 쓴다.
+        val currentSemester = Semester.of(LocalDate.now())
         val semester = em.createQuery(
             "SELECT s FROM SemesterEntity s WHERE s.year = :year AND s.term = :term",
             SemesterEntity::class.java,
-        ).setParameter("year", Year.of(2026)).setParameter("term", Term.FALL).singleResult
+        ).setParameter("year", currentSemester.year).setParameter("term", currentSemester.term).singleResult
 
         val section = DocumentSectionEntity(null, part, "지원 동기를 적어 주세요", 60, "지원 동기")
         em.persist(section)

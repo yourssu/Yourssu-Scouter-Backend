@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.schedule.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.schedule.business.dto.CreateScheduleCommand
 
 import com.yourssu.scouter.recruiting.schedule.business.dto.UpdateScheduleLocationCommand
@@ -50,7 +51,12 @@ class ScheduleServiceTest {
                 partReader,
                 applicantReader,
                 autoScheduleGenerator,
+                mock(PastSemesterPolicy::class.java),
             )
+
+        whenever(applicantReader.readByIds(any())).thenAnswer { invocation ->
+            invocation.getArgument<List<Long>>(0).associateWith { ApplicantFixtureBuilder().id(it).build() }
+        }
     }
 
     @Nested
@@ -274,7 +280,7 @@ class ScheduleServiceTest {
             whenever(scheduleReader.readAll()).thenReturn(schedules)
 
             // when
-            val result = scheduleService.readSchedules(null)
+            val result = scheduleService.readSchedules(null, includePastSemesters = true)
 
             // then
             assertThat(result).hasSize(2)
@@ -310,7 +316,7 @@ class ScheduleServiceTest {
             whenever(scheduleReader.readAllByPartId(partId)).thenReturn(schedules)
 
             // when
-            val result = scheduleService.readSchedules(partId)
+            val result = scheduleService.readSchedules(partId, includePastSemesters = true)
 
             // then
             assertThat(result).hasSize(2)
@@ -326,7 +332,7 @@ class ScheduleServiceTest {
             whenever(scheduleReader.readAllByPartId(partId)).thenReturn(emptyList())
 
             // when
-            val result = scheduleService.readSchedules(partId)
+            val result = scheduleService.readSchedules(partId, includePastSemesters = true)
 
             // then
             assertThat(result).isEmpty()
@@ -739,7 +745,8 @@ class ScheduleServiceTest {
                     locationType = ScheduleLocationType.ONLINE,
                     locationDetail = "Zoom",
                 )
-            whenever(scheduleReader.existsById(scheduleId)).thenReturn(true)
+            whenever(scheduleReader.findApplicantIdById(scheduleId)).thenReturn(1L)
+            whenever(applicantReader.readById(1L)).thenReturn(ApplicantFixtureBuilder().id(1L).build())
 
             // when
             scheduleService.updateLocation(command)
@@ -758,7 +765,7 @@ class ScheduleServiceTest {
                     locationType = ScheduleLocationType.CLUB_ROOM,
                     locationDetail = null,
                 )
-            whenever(scheduleReader.existsById(scheduleId)).thenReturn(false)
+            whenever(scheduleReader.findApplicantIdById(scheduleId)).thenReturn(null)
 
             // when and then
             assertThatThrownBy { scheduleService.updateLocation(command) }

@@ -11,7 +11,6 @@ import com.yourssu.scouter.recruiting.applicant.business.ApplicantAccessScope
 import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantDto
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantPrivacyService
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantService
-import com.yourssu.scouter.recruiting.support.business.exception.ApplicantAccessDeniedException
 import com.yourssu.scouter.common.exception.ExceptionResponse
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantSort
 import com.yourssu.scouter.auth.support.annotation.AuthUser
@@ -64,7 +63,7 @@ class ApplicantController(
 
     @Operation(
         summary = "지원자 목록 조회",
-        description = "지원자 목록을 검색, 필터링을 통해 얻습니다. 필터링에 필요한 정보는 각 api에서 얻어야 합니다."
+        description = "지원자 목록을 검색, 필터링을 통해 얻습니다. 필터링에 필요한 정보는 각 api에서 얻어야 합니다. 과거 학기 지원자는 관리자에게만 반환합니다."
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "OK"),
@@ -108,6 +107,16 @@ class ApplicantController(
     }
 
     @Operation(summary = "지원자 정보 수정", description = "변경할 지원자 정보의 값을 보냅니다. 변경되지 않은 값은 보내면 안 됩니다.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "수정 성공"),
+        ApiResponse(
+            responseCode = "409",
+            description = "과거 학기 지원자이거나, 과거 학기로 옮기려는 경우",
+            content = [
+                Content(schema = Schema(implementation = ExceptionResponse::class)),
+            ],
+        ),
+    )
     @PatchMapping("/applicants/{applicantId}")
     fun updateById(
         @PathVariable applicantId: Long,
@@ -125,12 +134,10 @@ class ApplicantController(
         @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<ReadApplicantResponse> {
+        applicantPrivacyService.validateAccessible(resolveAccessScope(authUserInfo.userId), applicantId)
+
         val applicantDto: ApplicantDto = applicantService.readById(applicantId, authUserInfo.userId)
-        val accessible = applicantPrivacyService.filterAccessibleApplicants(resolveAccessScope(authUserInfo.userId), listOf(applicantDto))
-        if (accessible.isEmpty()) {
-            throw ApplicantAccessDeniedException("해당 지원자의 정보를 조회할 권한이 없습니다.")
-        }
-        return ResponseEntity.ok(ReadApplicantResponse.from(accessible.first()))
+        return ResponseEntity.ok(ReadApplicantResponse.from(applicantDto))
     }
 
     @Operation(
@@ -142,11 +149,7 @@ class ApplicantController(
         @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<List<ReadApplicantAnswerResponse>> {
-        val applicantDto: ApplicantDto = applicantService.readById(applicantId)
-        val accessible = applicantPrivacyService.filterAccessibleApplicants(resolveAccessScope(authUserInfo.userId), listOf(applicantDto))
-        if (accessible.isEmpty()) {
-            throw ApplicantAccessDeniedException("해당 지원자의 정보를 조회할 권한이 없습니다.")
-        }
+        applicantPrivacyService.validateAccessible(resolveAccessScope(authUserInfo.userId), applicantId)
 
         val answers = applicantService.readAnswersByApplicantId(applicantId)
         return ResponseEntity.ok(answers.map(ReadApplicantAnswerResponse::from))
@@ -164,14 +167,11 @@ class ApplicantController(
         @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<Unit> {
-        val applicantDto = applicantService.readById(applicantId)
-        val accessible = applicantPrivacyService.filterAccessibleApplicants(
-            resolveAccessScope(authUserInfo.userId),
-            listOf(applicantDto),
+        applicantPrivacyService.validateAccessible(
+            scope = resolveAccessScope(authUserInfo.userId),
+            applicantId = applicantId,
+            deniedMessage = "해당 지원자의 정보를 수정할 권한이 없습니다.",
         )
-        if (accessible.isEmpty()) {
-            throw ApplicantAccessDeniedException("해당 지원자의 정보를 수정할 권한이 없습니다.")
-        }
 
         applicantService.completeInterview(applicantId)
         return ResponseEntity.noContent().build()

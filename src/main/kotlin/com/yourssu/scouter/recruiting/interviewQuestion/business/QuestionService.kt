@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.masterdata.part.implement.PartReader
 import com.yourssu.scouter.masterdata.semester.implement.SemesterReader
 import com.yourssu.scouter.recruiting.interviewQuestion.business.dto.QuestionDto
@@ -30,6 +31,7 @@ class QuestionService(
     private val interviewRubricLockPolicy: InterviewRubricLockPolicy,
     private val assignedQuestionWriter: AssignedQuestionWriter,
     private val partCultureSelectionWriter: PartCultureSelectionWriter,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     /**
@@ -39,7 +41,9 @@ class QuestionService(
      */
     @Transactional
     fun upsert(semester: String, request: CreateQuestionsRequest): List<QuestionDto> {
-        interviewRubricLockPolicy.validateNoPartLocked(Semester.of(semester))
+        val semesterObj = Semester.of(semester)
+        pastSemesterPolicy.validateEditable(semesterObj)
+        interviewRubricLockPolicy.validateNoPartLocked(semesterObj)
 
         val semesterId = semesterReader.readByString(semester).id!!
 
@@ -128,6 +132,7 @@ class QuestionService(
     fun upsertParts(partId: Long, semester: String, request: UpdatePartQuestionsRequest): List<QuestionDto> {
         partReader.readById(partId)
         val semesterObj = Semester.of(semester)
+        pastSemesterPolicy.validateEditable(semesterObj)
         interviewRubricLockPolicy.validateUnlocked(partId, semesterObj)
 
         val semesterId = semesterReader.readByString(semester).id!!

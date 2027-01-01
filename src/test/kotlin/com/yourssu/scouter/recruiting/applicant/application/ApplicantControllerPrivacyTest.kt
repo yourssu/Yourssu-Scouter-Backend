@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.time.Instant
 import java.time.Year
@@ -105,8 +106,6 @@ class ApplicantControllerPrivacyTest {
             val authUserInfo = AuthUserInfo(userId = 1L)
             val dto = createApplicantDto(partId = 10L)
             whenever(applicantService.readById(1L, 1L)).thenReturn(dto)
-            whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
-                .thenReturn(listOf(dto))
 
             // when
             val responseEntity = controller.readById(
@@ -125,10 +124,8 @@ class ApplicantControllerPrivacyTest {
         fun `권한 없으면 ApplicantAccessDeniedException이 발생한다`() {
             // given
             val authUserInfo = AuthUserInfo(userId = 1L)
-            val dto = createApplicantDto(partId = 10L)
-            whenever(applicantService.readById(1L, 1L)).thenReturn(dto)
-            whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
-                .thenReturn(emptyList())
+            whenever(applicantPrivacyService.validateAccessible(any(), eq(1L), any()))
+                .thenThrow(ApplicantAccessDeniedException("해당 지원자의 정보를 조회할 권한이 없습니다."))
 
             // when & then
             assertThatThrownBy {
@@ -137,6 +134,7 @@ class ApplicantControllerPrivacyTest {
                     applicantId = 1L,
                 )
             }.isInstanceOf(ApplicantAccessDeniedException::class.java)
+            verifyNoInteractions(applicantService)
         }
     }
 

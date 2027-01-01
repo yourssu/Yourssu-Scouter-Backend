@@ -46,9 +46,8 @@ interface JpaScheduleRepository : JpaRepository<ScheduleEntity, Long> {
     )
     fun findAllWithNamesByApplicantIds(applicantIds: List<Long>): List<ScheduleWithNames>
 
-    @Modifying
-    @Query("DELETE FROM ScheduleEntity s WHERE s.part.id = :partId")
-    fun deleteAllByPartId(partId: Long): Int
+    @Query("SELECT s.applicant.id FROM ScheduleEntity s WHERE s.id = :scheduleId")
+    fun findApplicantIdById(scheduleId: Long): Long?
 
     fun deleteAllByIdIn(ids: List<Long>)
 

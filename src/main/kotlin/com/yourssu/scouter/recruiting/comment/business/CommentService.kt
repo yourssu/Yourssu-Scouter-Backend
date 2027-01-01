@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.comment.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.auth.support.exception.UserNotFoundException
 import com.yourssu.scouter.auth.user.implement.User
 import com.yourssu.scouter.auth.user.implement.UserReader
@@ -33,6 +34,7 @@ class CommentService(
     private val applicantReader: ApplicantReader,
     private val userReader: UserReader,
     private val evaluatorDirectory: EvaluatorDirectory,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     @Transactional
@@ -40,6 +42,7 @@ class CommentService(
         require(command.content.isNotBlank()) { "코멘트 내용은 비어있을 수 없습니다." }
 
         val applicant = applicantReader.readById(command.applicantId)
+        pastSemesterPolicy.validateEditable(applicant.applicationSemester)
         val sectionExists = documentSectionReader.readAllByPartId(applicant.part.id!!)
             .any { it.id == command.sectionId }
         if (!sectionExists) {
@@ -77,7 +80,7 @@ class CommentService(
     fun createInterviewComment(command: CreateDocumentCommentCommand): DocumentCommentDto {
         require(command.content.isNotBlank()) { "코멘트 내용은 비어있을 수 없습니다." }
 
-        applicantReader.readById(command.applicantId)
+        validateEditable(command.applicantId)
         val questionExists = assignedQuestionReader.readAllByApplicantId(command.applicantId)
             .any { it.id == command.sectionId }
         if (!questionExists) {
@@ -109,6 +112,8 @@ class CommentService(
         if (comment.authorUserId != command.requesterUserId) {
             throw DocumentCommentAccessDeniedException("본인이 작성한 코멘트만 수정할 수 있습니다.")
         }
+
+        validateEditable(comment.applicantId)
 
         val updated = documentCommentWriter.update(comment.edit(command.content))
 
@@ -161,7 +166,13 @@ class CommentService(
             throw DocumentCommentAccessDeniedException("본인이 작성한 코멘트만 삭제할 수 있습니다.")
         }
 
+        validateEditable(comment.applicantId)
+
         documentCommentWriter.delete(commentId)
+    }
+
+    private fun validateEditable(applicantId: Long) {
+        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
     }
 
     private fun readCommentDtos(applicantId: Long, category: CommentCategory): List<DocumentCommentDto> {

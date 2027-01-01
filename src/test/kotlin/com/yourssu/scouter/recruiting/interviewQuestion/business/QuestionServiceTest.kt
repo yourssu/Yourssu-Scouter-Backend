@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.masterdata.part.implement.PartReader
 import com.yourssu.scouter.masterdata.semester.implement.SemesterReader
 import com.yourssu.scouter.masterdata.semester.implement.fixture.SemesterFixtureBuilder
@@ -56,6 +57,7 @@ class QuestionServiceTest {
             interviewRubricLockPolicy = com.yourssu.scouter.recruiting.rubric.implement.InterviewRubricLockPolicy(interviewRubricReader, partReader),
             assignedQuestionWriter = assignedQuestionWriter,
             partCultureSelectionWriter = partCultureSelectionWriter,
+            pastSemesterPolicy = mock(PastSemesterPolicy::class.java),
         )
 
         whenever(semesterReader.readByString(semesterString)).thenReturn(SemesterFixtureBuilder().id(semesterId).build())

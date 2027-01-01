@@ -34,6 +34,7 @@ class ApplicantServiceQuestionnaireReadyTest {
         finalEvaluationRepository = mock(),
         assignedQuestionRepository = assignedQuestionRepository,
         questionRepository = questionRepository,
+        pastSemesterPolicy = mock(),
     )
 
     @Test

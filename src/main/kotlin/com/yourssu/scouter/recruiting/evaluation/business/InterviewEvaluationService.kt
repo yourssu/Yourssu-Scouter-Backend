@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.evaluation.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.auth.user.implement.UserReader
 import com.yourssu.scouter.recruiting.applicant.implement.Applicant
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantReader
@@ -29,6 +30,7 @@ class InterviewEvaluationService(
     private val applicantReader: ApplicantReader,
     private val userReader: UserReader,
     private val evaluatorDirectory: EvaluatorDirectory,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     fun readMy(applicantId: Long, evaluatorUserId: Long): InterviewEvaluationDto {
@@ -64,6 +66,8 @@ class InterviewEvaluationService(
     @Transactional
     fun save(command: SaveInterviewEvaluationCommand) {
         val applicant = applicantReader.readById(command.applicantId)
+        pastSemesterPolicy.validateEditable(applicant.applicationSemester)
+
         val rubric = interviewRubricReader.getByPartIdAndSemester(applicant.part.id!!, applicant.applicationSemester)
         val rubricItems = rubric.items.associateBy { it.id }
 
@@ -230,6 +234,8 @@ class InterviewEvaluationService(
 
     @Transactional
     fun deleteByEvaluator(applicantId: Long, evaluatorUserId: Long) {
+        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
+
         val affectedRubricIds = interviewEvaluationReader.readRubricIdsByApplicantId(applicantId)
 
         interviewEvaluationWriter.deleteByApplicantIdAndEvaluatorUserId(applicantId, evaluatorUserId)

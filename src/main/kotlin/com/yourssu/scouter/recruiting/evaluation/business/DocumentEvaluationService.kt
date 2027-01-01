@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.evaluation.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.evaluation.business.dto.SaveDocumentEvaluationCommand
 
 import com.yourssu.scouter.recruiting.evaluation.business.dto.OtherDocumentEvaluationItemDto
@@ -44,6 +45,7 @@ class DocumentEvaluationService(
     private val applicantReader: ApplicantReader,
     private val userReader: UserReader,
     private val evaluatorDirectory: EvaluatorDirectory,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     fun readMy(applicantId: Long, evaluatorUserId: Long): DocumentEvaluationDto {
@@ -64,6 +66,8 @@ class DocumentEvaluationService(
     @Transactional
     fun save(command: SaveDocumentEvaluationCommand) {
         val applicant: Applicant = applicantReader.readById(command.applicantId)
+        pastSemesterPolicy.validateEditable(applicant.applicationSemester)
+
         val sections = documentSectionReader.readAllByPartId(applicant.part.id!!).associateBy { it.id }
 
         val items = command.items.map { item ->
@@ -195,6 +199,8 @@ class DocumentEvaluationService(
 
     @Transactional
     fun deleteByEvaluator(applicantId: Long, evaluatorUserId: Long) {
+        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
+
         documentEvaluationWriter.deleteByApplicantIdAndEvaluatorUserId(applicantId, evaluatorUserId)
     }
 

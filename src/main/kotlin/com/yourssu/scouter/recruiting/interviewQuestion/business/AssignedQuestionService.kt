@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.member.core.implement.MemberReader
 import com.yourssu.scouter.recruiting.applicant.implement.Applicant
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantReader
@@ -37,6 +38,7 @@ class AssignedQuestionService(
     private val memberReader: MemberReader,
     private val interviewEvaluationReader: InterviewEvaluationReader,
     private val interviewRubricLockPolicy: InterviewRubricLockPolicy,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
     fun readByApplicantId(applicantId: Long): AssignedQuestionsDto {
         val applicant = applicantReader.readById(applicantId)
@@ -60,6 +62,8 @@ class AssignedQuestionService(
         }
 
         val applicant = applicantReader.readById(applicantId)
+        pastSemesterPolicy.validateEditable(applicant.applicationSemester)
+
         val partId = applicant.part.id!!
         val semesterId = applicant.applicationSemester.id!!
         val partLocked = isPartLocked(applicant)

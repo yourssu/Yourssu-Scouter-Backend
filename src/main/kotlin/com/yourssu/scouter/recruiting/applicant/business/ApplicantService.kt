@@ -1,5 +1,6 @@
 package com.yourssu.scouter.recruiting.applicant.business
 
+import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.applicant.business.dto.UpdateApplicantCommand
 
 import com.yourssu.scouter.recruiting.applicant.business.dto.CreateApplicantCommand
@@ -53,11 +54,14 @@ class ApplicantService(
     private val finalEvaluationRepository: FinalEvaluationRepository,
     private val assignedQuestionRepository: AssignedQuestionRepository,
     private val questionRepository: QuestionRepository,
+    private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
     @Transactional
     fun completeInterview(applicantId: Long) {
         val applicant = applicantReader.readById(applicantId)
+        pastSemesterPolicy.validateEditable(applicant.applicationSemester)
+
         applicantWriter.write(applicant.completeInterview(Instant.now()))
     }
 
@@ -205,6 +209,12 @@ class ApplicantService(
 
     fun updateById(command: UpdateApplicantCommand) {
         val target: Applicant = applicantReader.readById(command.targetApplicantId)
+        pastSemesterPolicy.validateEditable(target.applicationSemester)
+
+        // 과거 학기로 옮긴 지원자는 다시 수정할 수 없으므로 옮기는 것도 막는다.
+        val newSemester = command.applicationSemesterId?.let { semesterReader.readById(it) } ?: target.applicationSemester
+        pastSemesterPolicy.validateEditable(newSemester)
+
         val newState = command.state ?: target.state
         val newPart = command.partId?.let { partReader.readById(it) } ?: target.part
 
@@ -223,8 +233,7 @@ class ApplicantService(
             part = newPart,
             state = newState,
             applicationDateTime = command.applicationDate?.atStartOfDay()?.toInstant(ZoneOffset.UTC) ?: target.applicationDateTime,
-            applicationSemester = command.applicationSemesterId?.let { semesterReader.readById(it) }
-                ?: target.applicationSemester,
+            applicationSemester = newSemester,
             academicSemester = command.academicSemester ?: target.academicSemester,
             availableTimes = command.availableTimes ?: target.availableTimes,
             interviewCompletedAt = target.interviewCompletedAt,
@@ -235,6 +244,7 @@ class ApplicantService(
 
     fun deleteById(applicantId: Long) {
         val target: Applicant = applicantReader.readById(applicantId)
+        pastSemesterPolicy.validateEditable(target.applicationSemester)
 
         applicantWriter.delete(target)
     }

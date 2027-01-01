@@ -1,5 +1,9 @@
 package com.yourssu.scouter.recruiting.interviewQuestion.application
 
+import com.yourssu.scouter.recruiting.applicant.business.ApplicantPrivacyService
+import com.yourssu.scouter.member.core.business.MemberPrivacyService
+import com.yourssu.scouter.auth.support.resolver.AuthUserInfo
+import com.yourssu.scouter.auth.support.annotation.AuthUser
 import com.yourssu.scouter.recruiting.interviewQuestion.application.dto.ReadAssignedQuestionsResponse
 import com.yourssu.scouter.recruiting.interviewQuestion.application.dto.SaveAssignedQuestionsRequest
 import com.yourssu.scouter.recruiting.interviewQuestion.business.AssignedQuestionService
@@ -17,13 +21,18 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AssignedQuestionController(
     private val assignedQuestionService: AssignedQuestionService,
+    private val applicantPrivacyService: ApplicantPrivacyService,
+    private val memberPrivacyService: MemberPrivacyService,
 ) {
 
     @Operation(summary = "지원자별 면접 질문 조회")
     @GetMapping("/applicants/{applicantId}/interviews/questions")
     fun read(
+        @AuthUser authUserInfo: AuthUserInfo,
         @PathVariable applicantId: Long,
     ): ResponseEntity<ReadAssignedQuestionsResponse> {
+        applicantPrivacyService.validateSemesterReadable(applicantId, memberPrivacyService.isPrivilegedUser(authUserInfo.userId))
+
         return ResponseEntity.ok(ReadAssignedQuestionsResponse.from(assignedQuestionService.readByApplicantId(applicantId)))
     }
 
