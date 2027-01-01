@@ -2,8 +2,9 @@ package com.yourssu.scouter.recruiting.applicant.storage
 
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 
-interface JpaApplicantRepository : JpaRepository<ApplicantEntity, Long> {
+interface JpaApplicantRepository : JpaRepository<ApplicantEntity, Long>, JpaSpecificationExecutor<ApplicantEntity> {
 
     fun findAllByName(name: String): List<ApplicantEntity>
     fun findAllByState(state: ApplicantState): List<ApplicantEntity>

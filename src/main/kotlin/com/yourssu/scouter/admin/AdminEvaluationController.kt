@@ -2,6 +2,7 @@ package com.yourssu.scouter.admin
 
 import com.yourssu.scouter.masterdata.part.business.PartService
 import com.yourssu.scouter.masterdata.semester.business.SemesterService
+import com.yourssu.scouter.recruiting.applicant.business.ApplicantAccessScope
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantService
 import com.yourssu.scouter.recruiting.evaluation.business.DocumentEvaluationService
 import com.yourssu.scouter.recruiting.evaluation.business.InterviewEvaluationService
@@ -47,7 +48,13 @@ class AdminEvaluationController(
         if (partId != null) {
             model.addAttribute(
                 "applicants",
-                applicantService.readAllByFilters(name = null, states = null, semesterId = resolvedSemesterId, partId = partId),
+                applicantService.readAllByFilters(
+                    scope = ApplicantAccessScope.PRIVILEGED,
+                    name = null,
+                    states = null,
+                    semesterId = resolvedSemesterId,
+                    partId = partId,
+                ),
             )
         }
 

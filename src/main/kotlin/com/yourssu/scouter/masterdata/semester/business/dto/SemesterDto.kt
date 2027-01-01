@@ -18,12 +18,6 @@ data class SemesterDto(
         )
     }
 
-    fun toDomain(): Semester = Semester(
-        id = id,
-        year = year,
-        term = term,
-    )
-
     override fun toString(): String {
         return year.value.toString() + "-" + term.intValue.toString()
     }

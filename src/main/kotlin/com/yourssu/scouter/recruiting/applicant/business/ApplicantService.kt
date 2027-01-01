@@ -13,6 +13,8 @@ import com.yourssu.scouter.recruiting.applicant.implement.Applicant
 import java.time.ZoneOffset
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswerReader
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantReader
+import com.yourssu.scouter.recruiting.applicant.implement.ApplicantRepository
+import com.yourssu.scouter.recruiting.applicant.implement.ApplicantSearchCondition
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantSort
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantState
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantWriter
@@ -43,6 +45,7 @@ import java.time.Instant
 class ApplicantService(
     private val applicantWriter: ApplicantWriter,
     private val applicantReader: ApplicantReader,
+    private val applicantRepository: ApplicantRepository,
     private val applicantAnswerReader: ApplicantAnswerReader,
     private val departmentReader: DepartmentReader,
     private val partReader: PartReader,
@@ -93,7 +96,9 @@ class ApplicantService(
         return applicantAnswerReader.readAllByApplicantId(applicantId).map(ApplicantAnswerDto::from)
     }
 
+    @Transactional(readOnly = true)
     fun readAllByFilters(
+        scope: ApplicantAccessScope,
         name: String?,
         states: List<String>?,
         semesterId: Long?,
@@ -101,23 +106,14 @@ class ApplicantService(
         sort: ApplicantSort = ApplicantSort.DEFAULT,
         viewerUserId: Long? = null,
     ): List<ApplicantDto> {
-        var applicants: List<Applicant> = applicantReader.readAll()
-
-        if (!name.isNullOrEmpty()) {
-            applicants = applicants.filter { it.name.contains(name, ignoreCase = true) }
-        }
-        if (!states.isNullOrEmpty()) {
-            val applicantStates: List<ApplicantState> = states.map(ApplicantStateConverter::convertToEnum)
-            applicants = applicants.filter { it.state in applicantStates }
-        }
-        if (semesterId != null) {
-            val semester: Semester = semesterReader.readById(semesterId)
-            applicants = applicants.filter { it.applicationSemester == semester }
-        }
-        if (partId != null) {
-            val part: Part = partReader.readById(partId)
-            applicants = applicants.filter { it.part == part }
-        }
+        val applicants = applicantRepository.search(
+            ApplicantSearchCondition(
+                name = name?.ifEmpty { null },
+                states = states?.ifEmpty { null }?.map(ApplicantStateConverter::convertToEnum)?.toSet(),
+                semesterIds = readableSemesterIds(scope, semesterId),
+                partIds = readablePartIds(scope, partId),
+            ),
+        )
 
         val orderedApplicants = when (sort) {
             ApplicantSort.SEMESTER_DESC -> applicants.sortedByDescending { it.applicationSemester }
@@ -142,6 +138,26 @@ class ApplicantService(
             ApplicantSort.DOCUMENT_SCORE_ASC -> statusDtos.sortedBy { it.documentAverageScore ?: Double.POSITIVE_INFINITY }
             else -> statusDtos
         }
+    }
+
+    private fun readableSemesterIds(scope: ApplicantAccessScope, semesterId: Long?): Set<Long>? {
+        val requested = semesterId?.let { listOf(semesterReader.readById(it)) }
+        if (scope.isPrivileged) {
+            return requested?.toIds()
+        }
+
+        return (requested ?: semesterReader.readAll()).filterNot { pastSemesterPolicy.isPast(it) }.toIds()
+    }
+
+    private fun List<Semester>.toIds(): Set<Long> = map { it.id!! }.toSet()
+
+    private fun readablePartIds(scope: ApplicantAccessScope, partId: Long?): Set<Long>? {
+        val requested = partId?.let { setOf(partReader.readById(it).id!!) }
+        if (scope.isPrivileged) {
+            return requested
+        }
+
+        return requested?.intersect(scope.memberPartIds) ?: scope.memberPartIds
     }
 
     /** 탭별 상태와 조회자의 평가 상태를 채운다. 평균 점수가 있으면 제출된 평가가 1건 이상 있다는 뜻이다. */

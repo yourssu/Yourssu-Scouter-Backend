@@ -25,10 +25,6 @@ class ApplicantReader(
         return applicantRepository.findAllByIdInWithoutAvailableTimes(applicantIds)
     }
 
-    fun readAll(): List<Applicant> {
-        return applicantRepository.findAll()
-    }
-
     fun filterByState(applicantState: ApplicantState): List<Applicant> {
         return applicantRepository.findAllByState(applicantState)
     }

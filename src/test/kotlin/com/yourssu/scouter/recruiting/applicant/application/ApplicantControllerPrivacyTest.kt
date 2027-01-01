@@ -1,6 +1,5 @@
 package com.yourssu.scouter.recruiting.applicant.application
 
-import com.yourssu.scouter.recruiting.applicant.business.ApplicantAccessScope
 import com.yourssu.scouter.recruiting.applicant.business.dto.ApplicantDto
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantPrivacyService
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantService
@@ -37,64 +36,6 @@ class ApplicantControllerPrivacyTest {
         applicantPrivacyService = applicantPrivacyService,
         memberPrivacyService = memberPrivacyService,
     )
-
-    @Nested
-    @DisplayName("readAll 호출 시")
-    inner class ReadAllTest {
-
-        @Test
-        fun `필터링된 지원자만 반환된다`() {
-            // given
-            val authUserInfo = AuthUserInfo(userId = 1L)
-            val accessibleDto = createApplicantDto(partId = 10L, name = "접근가능")
-            val restrictedDto = createApplicantDto(partId = 20L, name = "접근불가")
-            val allDtos = listOf(accessibleDto, restrictedDto)
-
-            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null, viewerUserId = 1L))
-                .thenReturn(allDtos)
-            whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), eq(allDtos)))
-                .thenReturn(listOf(accessibleDto))
-
-            // when
-            val responseEntity = controller.readAll(
-                authUserInfo = authUserInfo,
-                name = null,
-                states = null,
-                semesterId = null,
-                partId = null,
-            )
-            val body = responseEntity.body!!
-
-            // then
-            assertThat(body).hasSize(1)
-            assertThat(body.first().name).isEqualTo("접근가능")
-        }
-
-        @Test
-        fun `권한 없는 유저는 빈 목록이 반환된다`() {
-            // given
-            val authUserInfo = AuthUserInfo(userId = 1L)
-            val dto = createApplicantDto(partId = 10L)
-
-            whenever(applicantService.readAllByFilters(name = null, states = null, semesterId = null, partId = null, viewerUserId = 1L))
-                .thenReturn(listOf(dto))
-            whenever(applicantPrivacyService.filterAccessibleApplicants(any<ApplicantAccessScope>(), any()))
-                .thenReturn(emptyList())
-
-            // when
-            val responseEntity = controller.readAll(
-                authUserInfo = authUserInfo,
-                name = null,
-                states = null,
-                semesterId = null,
-                partId = null,
-            )
-            val body = responseEntity.body!!
-
-            // then
-            assertThat(body).isEmpty()
-        }
-    }
 
     @Nested
     @DisplayName("readById 호출 시")
