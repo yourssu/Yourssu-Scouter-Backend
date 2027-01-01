@@ -1,19 +1,20 @@
 package com.yourssu.scouter.recruiting.applicant.business
 
-import com.yourssu.scouter.recruiting.applicant.implement.ApplicantWriter
+import com.yourssu.scouter.recruiting.applicant.implement.ApplicantRepository
 import com.yourssu.scouter.recruiting.support.implement.PastSemesterPolicy
 import com.yourssu.scouter.recruiting.applicant.business.dto.AdminApplicantAnswerDto
+import com.yourssu.scouter.recruiting.applicant.implement.Applicant
 import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswer
-import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswerReader
-import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswerWriter
-import com.yourssu.scouter.recruiting.applicant.implement.ApplicantReader
-import com.yourssu.scouter.recruiting.comment.implement.DocumentCommentWriter
+import com.yourssu.scouter.recruiting.applicant.implement.ApplicantAnswerRepository
+import com.yourssu.scouter.recruiting.comment.implement.DocumentCommentRepository
 import com.yourssu.scouter.recruiting.evaluation.business.DocumentEvaluationService
 import com.yourssu.scouter.recruiting.evaluation.business.InterviewEvaluationService
-import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestionWriter
+import com.yourssu.scouter.recruiting.interviewQuestion.implement.AssignedQuestionRepository
 import com.yourssu.scouter.recruiting.rubric.implement.DocumentSection
-import com.yourssu.scouter.recruiting.rubric.implement.DocumentSectionReader
-import com.yourssu.scouter.recruiting.schedule.implement.ScheduleWriter
+import com.yourssu.scouter.recruiting.rubric.implement.DocumentSectionRepository
+import com.yourssu.scouter.recruiting.schedule.implement.ScheduleRepository
+import com.yourssu.scouter.recruiting.support.implement.exception.ApplicantAnswerNotFoundException
+import com.yourssu.scouter.recruiting.support.implement.exception.ApplicantNotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -26,34 +27,34 @@ import org.springframework.transaction.annotation.Transactional
  */
 @Service
 class AdminApplicantService(
-    private val applicantReader: ApplicantReader,
-    private val applicantWriter: ApplicantWriter,
-    private val applicantAnswerReader: ApplicantAnswerReader,
-    private val applicantAnswerWriter: ApplicantAnswerWriter,
-    private val documentSectionReader: DocumentSectionReader,
+    private val applicantRepository: ApplicantRepository,
+    private val applicantAnswerRepository: ApplicantAnswerRepository,
+    private val documentSectionRepository: DocumentSectionRepository,
     private val documentEvaluationService: DocumentEvaluationService,
     private val interviewEvaluationService: InterviewEvaluationService,
-    private val documentCommentWriter: DocumentCommentWriter,
-    private val scheduleWriter: ScheduleWriter,
-    private val assignedQuestionWriter: AssignedQuestionWriter,
+    private val documentCommentRepository: DocumentCommentRepository,
+    private val scheduleRepository: ScheduleRepository,
+    private val assignedQuestionRepository: AssignedQuestionRepository,
     private val pastSemesterPolicy: PastSemesterPolicy,
 ) {
 
+    @Transactional(readOnly = true)
     fun readAnswers(applicantId: Long): List<AdminApplicantAnswerDto> {
-        applicantReader.readById(applicantId)
+        findApplicant(applicantId)
 
-        return applicantAnswerReader.readAllByApplicantId(applicantId).map(AdminApplicantAnswerDto::from)
+        return applicantAnswerRepository.findAllByApplicantId(applicantId).map(AdminApplicantAnswerDto::from)
     }
 
+    @Transactional(readOnly = true)
     fun readSections(partId: Long): List<DocumentSection> {
-        return documentSectionReader.readAllByPartId(partId)
+        return documentSectionRepository.findAllByPartId(partId)
     }
 
     @Transactional
     fun addAnswer(applicantId: Long, question: String, answer: String, sectionId: Long?): AdminApplicantAnswerDto {
         validateEditable(applicantId)
 
-        val written = applicantAnswerWriter.write(
+        val written = applicantAnswerRepository.save(
             ApplicantAnswer(
                 applicantId = applicantId,
                 sectionId = sectionId,
@@ -67,10 +68,10 @@ class AdminApplicantService(
 
     @Transactional
     fun updateAnswer(answerId: Long, question: String, answer: String, sectionId: Long?): AdminApplicantAnswerDto {
-        val target: ApplicantAnswer = applicantAnswerReader.readById(answerId)
+        val target: ApplicantAnswer = findAnswer(answerId)
         validateEditable(target.applicantId)
 
-        val written = applicantAnswerWriter.write(
+        val written = applicantAnswerRepository.save(
             ApplicantAnswer(
                 id = target.id,
                 applicantId = target.applicantId,
@@ -85,15 +86,22 @@ class AdminApplicantService(
 
     @Transactional
     fun deleteAnswer(answerId: Long) {
-        val target: ApplicantAnswer = applicantAnswerReader.readById(answerId)
+        val target: ApplicantAnswer = findAnswer(answerId)
         validateEditable(target.applicantId)
 
-        applicantAnswerWriter.delete(target.id!!)
+        applicantAnswerRepository.deleteById(answerId)
     }
 
     private fun validateEditable(applicantId: Long) {
-        pastSemesterPolicy.validateEditable(applicantReader.readById(applicantId).applicationSemester)
+        pastSemesterPolicy.validateEditable(findApplicant(applicantId).applicationSemester)
     }
+
+    private fun findApplicant(applicantId: Long): Applicant =
+        applicantRepository.findById(applicantId) ?: throw ApplicantNotFoundException("지정한 지원자를 찾을 수 없습니다.")
+
+    private fun findAnswer(answerId: Long): ApplicantAnswer =
+        applicantAnswerRepository.findById(answerId)
+            ?: throw ApplicantAnswerNotFoundException("지정한 지원서 답변을 찾을 수 없습니다.")
 
     /**
      * 지원자와 그 지원자를 참조하는 행을 모두 지운다. 자식부터 지워야 외래 키에 막히지 않는다.
@@ -102,15 +110,15 @@ class AdminApplicantService(
      */
     @Transactional
     fun deleteWithRelatedData(applicantId: Long) {
-        val target = applicantReader.readById(applicantId)
+        findApplicant(applicantId)
 
         interviewEvaluationService.deleteAllByApplicantIdAndUnlockRubrics(applicantId)
         documentEvaluationService.deleteAllByApplicantId(applicantId)
-        documentCommentWriter.deleteAllByApplicantId(applicantId)
-        scheduleWriter.deleteAllByApplicantId(applicantId)
-        assignedQuestionWriter.deleteAllByApplicantId(applicantId)
-        applicantAnswerWriter.deleteAllByApplicantId(applicantId)
+        documentCommentRepository.deleteAllByApplicantId(applicantId)
+        scheduleRepository.deleteAllByApplicantId(applicantId)
+        assignedQuestionRepository.deleteAllByApplicantId(applicantId)
+        applicantAnswerRepository.deleteAllByApplicantId(applicantId)
 
-        applicantWriter.delete(target)
+        applicantRepository.deleteById(applicantId)
     }
 }
