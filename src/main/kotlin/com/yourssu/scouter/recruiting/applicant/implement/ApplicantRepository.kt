@@ -7,7 +7,8 @@ interface ApplicantRepository {
 
     fun findById(applicantId: Long): Applicant?
 
-    fun findAll(): List<Applicant>
+    /** 조건에 맞는 지원자를 id 순서로 읽는다. */
+    fun search(condition: ApplicantSearchCondition): List<Applicant>
 
     fun findAllByState(state: ApplicantState): List<Applicant>
 

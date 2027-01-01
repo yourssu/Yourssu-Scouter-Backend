@@ -94,6 +94,7 @@ class ApplicantController(
         val applicantSort = runCatching { ApplicantSort.valueOf(sort) }
             .getOrElse { throw IllegalArgumentException("허용되지 않는 sort 값입니다: $sort") }
         val applicantDtos: List<ApplicantDto> = applicantService.readAllByFilters(
+            scope = resolveAccessScope(authUserInfo.userId),
             name = name,
             states = states,
             semesterId = semesterId,
@@ -101,8 +102,7 @@ class ApplicantController(
             sort = applicantSort,
             viewerUserId = authUserInfo.userId,
         )
-        val accessible = applicantPrivacyService.filterAccessibleApplicants(resolveAccessScope(authUserInfo.userId), applicantDtos)
-        val responses = accessible.map(ReadApplicantResponse::from)
+        val responses = applicantDtos.map(ReadApplicantResponse::from)
         return ResponseEntity.ok(responses)
     }
 

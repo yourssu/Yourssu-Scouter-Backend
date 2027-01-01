@@ -4,6 +4,7 @@ import com.yourssu.scouter.masterdata.department.business.DepartmentService
 import com.yourssu.scouter.masterdata.part.business.PartService
 import com.yourssu.scouter.masterdata.semester.business.SemesterService
 import com.yourssu.scouter.recruiting.applicant.business.AdminApplicantService
+import com.yourssu.scouter.recruiting.applicant.business.ApplicantAccessScope
 import com.yourssu.scouter.recruiting.applicant.business.ApplicantService
 import com.yourssu.scouter.recruiting.applicant.business.dto.CreateApplicantCommand
 import com.yourssu.scouter.recruiting.applicant.business.dto.UpdateApplicantCommand
@@ -59,6 +60,7 @@ class AdminApplicantController(
 
         runCatching {
             applicantService.readAllByFilters(
+                scope = ApplicantAccessScope.PRIVILEGED,
                 name = name?.takeIf(String::isNotBlank),
                 states = state?.takeIf(String::isNotBlank)?.let(::listOf),
                 semesterId = resolvedSemesterId,
